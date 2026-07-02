@@ -25,15 +25,20 @@ class PersonelDashboardScreen extends StatelessWidget {
             // Üst bar — primary renk
             Container(
               color: AppColors.primary,
-              child: SafeArea(
+              child: const SafeArea(
                 bottom: false,
                 child: SizedBox(
                   height: AppDimens.toolbarHeight,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppDimens.spacingMd),
+                    padding:
+                        EdgeInsets.symmetric(horizontal: AppDimens.spacingMd),
                     child: Row(children: [
-                      const Expanded(child: Text('Personel Paneli',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.white))),
+                      Expanded(
+                          child: Text('Personel Paneli',
+                              style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.white))),
                     ]),
                   ),
                 ),
@@ -46,19 +51,24 @@ class PersonelDashboardScreen extends StatelessWidget {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(AppStrings.welcome(sessionManager.personnelName),
-                    style: const TextStyle(fontSize: AppDimens.textSubtitle, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                    style: const TextStyle(
+                        fontSize: AppDimens.textSubtitle,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary)),
               ),
             ),
 
             // İçerik
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: AppDimens.spacingMd),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: AppDimens.spacingMd),
                 child: Column(children: [
                   // ═══ GİRİŞ-ÇIKIŞ BUTONLARI — 2 kart yan yana ═══
                   Row(children: [
                     // Konum ile — primary renk
-                    Expanded(child: _BigActionCard(
+                    Expanded(
+                        child: _BigActionCard(
                       color: AppColors.primary,
                       icon: Icons.my_location,
                       label: 'Konum ile\nGiriş/Çıkış',
@@ -66,7 +76,8 @@ class PersonelDashboardScreen extends StatelessWidget {
                     )),
                     const SizedBox(width: AppDimens.spacingXs),
                     // QR + Konum — primary_dark renk
-                    Expanded(child: _BigActionCard(
+                    Expanded(
+                        child: _BigActionCard(
                       color: AppColors.primaryDark,
                       icon: Icons.camera_alt,
                       label: 'QR + Konum\nGiriş/Çıkış',
@@ -110,7 +121,8 @@ class PersonelDashboardScreen extends StatelessWidget {
     );
   }
 
-  void _go(BuildContext ctx, Widget screen) => Navigator.push(ctx, MaterialPageRoute(builder: (_) => screen));
+  void _go(BuildContext ctx, Widget screen) =>
+      Navigator.push(ctx, MaterialPageRoute(builder: (_) => screen));
 }
 
 /// Üstteki büyük renkli kart (Konum/QR)
@@ -119,7 +131,11 @@ class _BigActionCard extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  const _BigActionCard({required this.color, required this.icon, required this.label, required this.onTap});
+  const _BigActionCard(
+      {required this.color,
+      required this.icon,
+      required this.label,
+      required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -136,8 +152,12 @@ class _BigActionCard extends StatelessWidget {
           child: Column(children: [
             Icon(icon, color: AppColors.white, size: AppDimens.iconSizeLg),
             const SizedBox(height: AppDimens.spacingSm),
-            Text(label, textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: AppDimens.textBody, fontWeight: FontWeight.bold, color: AppColors.white)),
+            Text(label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    fontSize: AppDimens.textBody,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.white)),
           ]),
         ),
       ),

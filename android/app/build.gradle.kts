@@ -1,7 +1,26 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val keystoreProperties = Properties().apply {
+    val keystorePropertiesFile = rootProject.file("key.properties")
+    if (keystorePropertiesFile.exists()) {
+        keystorePropertiesFile.inputStream().use { load(it) }
+    }
+}
+
+fun signingValue(primaryKey: String, legacyKey: String): String {
+    return keystoreProperties.getProperty(primaryKey)
+        ?: keystoreProperties.getProperty(legacyKey)
+        ?: (project.findProperty(primaryKey) as? String)
+        ?: (project.findProperty(legacyKey) as? String)
+        ?: System.getenv(primaryKey)
+        ?: System.getenv(legacyKey)
+        ?: ""
 }
 
 android {
@@ -24,10 +43,10 @@ android {
 
     signingConfigs {
         create("release") {
-            storeFile = file(project.findProperty("RELEASE_STORE_FILE") ?: "keystore.jks")
-            storePassword = (project.findProperty("RELEASE_STORE_PASSWORD") ?: "") as String
-            keyAlias = (project.findProperty("RELEASE_KEY_ALIAS") ?: "") as String
-            keyPassword = (project.findProperty("RELEASE_KEY_PASSWORD") ?: "") as String
+            storeFile = file(signingValue("storeFile", "RELEASE_STORE_FILE").ifBlank { "keystore.jks" })
+            storePassword = signingValue("storePassword", "RELEASE_STORE_PASSWORD")
+            keyAlias = signingValue("keyAlias", "RELEASE_KEY_ALIAS")
+            keyPassword = signingValue("keyPassword", "RELEASE_KEY_PASSWORD")
         }
     }
 

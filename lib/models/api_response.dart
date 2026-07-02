@@ -5,7 +5,7 @@ class ApiResponse {
   ApiResponse({required this.success, this.message});
 
   factory ApiResponse.fromJson(Map<String, dynamic> json) => ApiResponse(
-    success: json['success'] ?? false,
-    message: json['message'],
-  );
+        success: json['success'] ?? false,
+        message: json['message'],
+      );
 }

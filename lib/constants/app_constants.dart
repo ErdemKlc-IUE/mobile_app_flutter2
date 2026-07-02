@@ -4,7 +4,11 @@ class LeaveType {
   static const String hourly = 'saatlik';
   static const String advance = 'avans';
   static const List<String> values = [annual, daily, hourly];
-  static const List<String> labels = ['Yıllık İzin', 'Günlük İzin', 'Saatlik İzin'];
+  static const List<String> labels = [
+    'Yıllık İzin',
+    'Günlük İzin',
+    'Saatlik İzin'
+  ];
 }
 
 class RequestStatus {
@@ -27,12 +31,18 @@ class AttendanceStatus {
 
   static String display(String status) {
     switch (status) {
-      case normal: return 'Normal';
-      case late: return 'Geç';
-      case early: return 'Erken Çıkış';
-      case absent: return 'Devamsız';
-      case leave: return 'İzinli';
-      default: return status;
+      case normal:
+        return 'Normal';
+      case late:
+        return 'Geç';
+      case early:
+        return 'Erken Çıkış';
+      case absent:
+        return 'Devamsız';
+      case leave:
+        return 'İzinli';
+      default:
+        return status;
     }
   }
 }
@@ -47,12 +57,18 @@ class PersonnelStatus {
 
   static String display(String status) {
     switch (status) {
-      case active: return 'Aktif';
-      case onLeave: return 'İzinli';
-      case absent: return 'Devamsız';
-      case late: return 'Geç';
-      case early: return 'Erken Çıkış';
-      default: return status;
+      case active:
+        return 'Aktif';
+      case onLeave:
+        return 'İzinli';
+      case absent:
+        return 'Devamsız';
+      case late:
+        return 'Geç';
+      case early:
+        return 'Erken Çıkış';
+      default:
+        return status;
     }
   }
 }

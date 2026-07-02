@@ -16,11 +16,11 @@ class LoginRequest {
   });
 
   Map<String, dynamic> toJson() => {
-    'company_code': companyCode,
-    'card_no': cardNo,
-    'device_id': deviceId,
-    'device_model': deviceModel,
-    'module_type': moduleType,
-    'mac_address': macAddress,
-  };
+        'company_code': companyCode,
+        'card_no': cardNo,
+        'device_id': deviceId,
+        'device_model': deviceModel,
+        'module_type': moduleType,
+        'mac_address': macAddress,
+      };
 }

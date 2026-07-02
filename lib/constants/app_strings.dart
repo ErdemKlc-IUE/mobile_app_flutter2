@@ -6,7 +6,8 @@ class AppStrings {
   static const String errorNoInternet = 'İnternet bağlantısı yok';
   static String errorServer(int code) => 'Sunucu hatası (HTTP $code)';
   static const String errorSubmitFailed = 'Talep gönderilemedi';
-  static const String errorSessionExpired = 'Oturumunuz sona erdi, lütfen tekrar giriş yapın';
+  static const String errorSessionExpired =
+      'Oturumunuz sona erdi, lütfen tekrar giriş yapın';
   static const String checkinSuccess = 'Giriş / Çıkış Kaydı Gönderildi.';
   static const String tabNewRequest = 'Yeni Talep';
   static const String tabHistory = 'Geçmiş Talepler';
@@ -55,7 +56,8 @@ class AppStrings {
   static String qrTimerValidity(int sec) => 'Geçerlilik: $sec sn';
   static const String qrTimerExpired = 'Süre doldu — yeniden oluşturun';
   static const String cameraStartFailed = 'Kamera başlatılamadı';
-  static const String cameraLocationPermRequired = 'Kamera ve konum izni gerekli';
+  static const String cameraLocationPermRequired =
+      'Kamera ve konum izni gerekli';
 
   // İzin
   static const String leaveRequestSent = 'İzin talebi gönderildi';
@@ -83,10 +85,14 @@ class AppStrings {
   static const String emptyRejected = 'Reddedilen talep bulunmuyor';
   static const String confirmApproveTitle = 'Onay';
   static const String confirmRejectTitle = 'Red';
-  static const String confirmApproveLeave = 'Bu izin talebini onaylamak istiyor musunuz?';
-  static const String confirmRejectLeave = 'Bu izin talebini reddetmek istiyor musunuz?';
-  static const String confirmApproveAdvance = 'Bu avans talebini onaylamak istiyor musunuz?';
-  static const String confirmRejectAdvance = 'Bu avans talebini reddetmek istiyor musunuz?';
+  static const String confirmApproveLeave =
+      'Bu izin talebini onaylamak istiyor musunuz?';
+  static const String confirmRejectLeave =
+      'Bu izin talebini reddetmek istiyor musunuz?';
+  static const String confirmApproveAdvance =
+      'Bu avans talebini onaylamak istiyor musunuz?';
+  static const String confirmRejectAdvance =
+      'Bu avans talebini reddetmek istiyor musunuz?';
   static const String tabOvertime = 'Fazla Mesai';
   static const String tabUndertime = 'Eksik Mesai';
   static const String emptyOvertime = 'Dün fazla mesai yapan personel yok';
@@ -95,7 +101,8 @@ class AppStrings {
   // Dashboard
   static const String allDepartments = 'Tüm Departmanlar';
   static const String logoutTitle = 'Çıkış';
-  static const String logoutMessage = 'Oturumu kapatmak istediğinize emin misiniz?';
+  static const String logoutMessage =
+      'Oturumu kapatmak istediğinize emin misiniz?';
   static const String btnYes = 'Evet';
   static const String btnCancel = 'İptal';
   static const String btnOk = 'Tamam';
@@ -111,6 +118,7 @@ class AppStrings {
   static const String deviceResetOption = 'Cihaz Kaydını Sıfırla';
   static String deviceResetMessage(String name) =>
       '$name adlı personelin cihaz kaydı silinecek.\n\nPersonel bir sonraki girişte yeni cihazına otomatik kaydedilecektir.\n\nDevam etmek istiyor musunuz?';
-  static String deviceResetSuccess(String name) => '$name — cihaz kaydı sıfırlandı';
+  static String deviceResetSuccess(String name) =>
+      '$name — cihaz kaydı sıfırlandı';
   static const String deviceResetFailed = 'İşlem başarısız';
 }

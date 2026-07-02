@@ -7,7 +7,14 @@ class PersonnelInfo {
   final String status;
   final bool isPatron;
 
-  PersonnelInfo({required this.id, required this.name, this.department, this.checkIn, this.checkOut, this.status='', this.isPatron=false});
+  PersonnelInfo(
+      {required this.id,
+      required this.name,
+      this.department,
+      this.checkIn,
+      this.checkOut,
+      this.status = '',
+      this.isPatron = false});
 
   String get statusDisplay => PersonnelStatus.display(status);
 
@@ -16,7 +23,13 @@ class PersonnelInfo {
     final raw = j['is_patron'];
     if (raw is bool) patron = raw;
     if (raw is num) patron = raw.toInt() == 1;
-    return PersonnelInfo(id: j['id']??0, name: j['name']??'', department: j['department'],
-      checkIn: j['check_in'], checkOut: j['check_out'], status: j['status']??'', isPatron: patron);
+    return PersonnelInfo(
+        id: j['id'] ?? 0,
+        name: j['name'] ?? '',
+        department: j['department'],
+        checkIn: j['check_in'],
+        checkOut: j['check_out'],
+        status: j['status'] ?? '',
+        isPatron: patron);
   }
 }

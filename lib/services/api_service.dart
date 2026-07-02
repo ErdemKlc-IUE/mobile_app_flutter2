@@ -103,7 +103,9 @@ class ApiService {
         if (code == 401) return AppStrings.errorSessionExpired;
         if (code == 403) return 'Bu işlem için yetkiniz bulunmamaktadır.';
         if (code == 404) return 'İstenen kaynak bulunamadı.';
-        if (code >= 500) return 'Sunucu hatası oluştu. Lütfen daha sonra tekrar deneyin.';
+        if (code >= 500) {
+          return 'Sunucu hatası oluştu. Lütfen daha sonra tekrar deneyin.';
+        }
         return 'Bir hata oluştu (HTTP $code).';
       case DioExceptionType.cancel:
         return 'İstek iptal edildi.';
@@ -112,72 +114,107 @@ class ApiService {
     }
   }
 
+  Map<String, dynamic>? _query(Map<String, Object?> params) {
+    final query = <String, dynamic>{};
+    params.forEach((key, value) {
+      if (value != null) query[key] = value;
+    });
+    return query.isEmpty ? null : query;
+  }
+
+  Map<String, dynamic> _readMap(Object? data) {
+    final raw = data is Map && data['data'] is Map ? data['data'] : data;
+    if (raw is Map) {
+      return Map<String, dynamic>.from(raw);
+    }
+    throw ApiException('Sunucudan beklenmeyen cevap alındı.');
+  }
+
+  List<Map<String, dynamic>> _readList(Object? data) {
+    final raw = data is Map && data['data'] is List ? data['data'] : data;
+    if (raw is! List) {
+      throw ApiException('Sunucudan beklenmeyen liste cevabı alındı.');
+    }
+    return raw.map((item) {
+      if (item is Map) return Map<String, dynamic>.from(item);
+      throw ApiException('Sunucudan beklenmeyen liste elemanı alındı.');
+    }).toList();
+  }
+
   // ══════════ AUTH ══════════
 
   Future<LoginResponse> login(LoginRequest request) async {
     final resp = await _dio.post(ApiConfig.login, data: request.toJson());
-    return LoginResponse.fromJson(resp.data);
+    return LoginResponse.fromJson(_readMap(resp.data));
   }
 
   Future<ApiResponse> resetDevice(ResetDeviceRequest request) async {
     final resp = await _dio.post(ApiConfig.resetDevice, data: request.toJson());
-    return ApiResponse.fromJson(resp.data);
+    return ApiResponse.fromJson(_readMap(resp.data));
   }
 
   // ══════════ PATRON ══════════
 
   Future<DashboardSummary> getDashboardSummary({int? departmentId}) async {
     final resp = await _dio.get(ApiConfig.dashboardSummary,
-        queryParameters: departmentId != null ? {'department_id': departmentId} : null);
-    return DashboardSummary.fromJson(resp.data);
+        queryParameters: _query({'department_id': departmentId}));
+    return DashboardSummary.fromJson(_readMap(resp.data));
   }
 
   Future<List<PersonnelInfo>> getPersonnelList({int? departmentId}) async {
     final resp = await _dio.get(ApiConfig.personnelList,
-        queryParameters: departmentId != null ? {'department_id': departmentId} : null);
-    return (resp.data as List).map((e) => PersonnelInfo.fromJson(e)).toList();
+        queryParameters: _query({'department_id': departmentId}));
+    return _readList(resp.data).map(PersonnelInfo.fromJson).toList();
   }
 
   Future<List<Department>> getDepartments() async {
     final resp = await _dio.get(ApiConfig.departmentList);
-    return (resp.data as List).map((e) => Department.fromJson(e)).toList();
+    return _readList(resp.data).map(Department.fromJson).toList();
   }
 
-  Future<List<LeaveRequest>> getPendingLeaveRequests({String? type, String? status}) async {
+  Future<List<LeaveRequest>> getPendingLeaveRequests(
+      {String? type, String? status}) async {
     final resp = await _dio.get(ApiConfig.pendingLeaveRequests,
-        queryParameters: {'type': type, 'status': status});
-    return (resp.data as List).map((e) => LeaveRequest.fromJson(e)).toList();
+        queryParameters: _query({'type': type, 'status': status}));
+    return _readList(resp.data).map(LeaveRequest.fromJson).toList();
   }
 
-  Future<List<AdvanceRequest>> getPendingAdvanceRequests({String? status}) async {
+  Future<List<AdvanceRequest>> getPendingAdvanceRequests(
+      {String? status}) async {
     final resp = await _dio.get(ApiConfig.pendingAdvanceRequests,
-        queryParameters: {'status': status});
-    return (resp.data as List).map((e) => AdvanceRequest.fromJson(e)).toList();
+        queryParameters: _query({'status': status}));
+    return _readList(resp.data).map(AdvanceRequest.fromJson).toList();
   }
 
   Future<ApiResponse> approveRequest(ApprovalRequest request) async {
-    final resp = await _dio.post(ApiConfig.approveRequest, data: request.toJson());
-    return ApiResponse.fromJson(resp.data);
+    final resp =
+        await _dio.post(ApiConfig.approveRequest, data: request.toJson());
+    return ApiResponse.fromJson(_readMap(resp.data));
   }
 
   Future<ApiResponse> rejectRequest(ApprovalRequest request) async {
-    final resp = await _dio.post(ApiConfig.rejectRequest, data: request.toJson());
-    return ApiResponse.fromJson(resp.data);
+    final resp =
+        await _dio.post(ApiConfig.rejectRequest, data: request.toJson());
+    return ApiResponse.fromJson(_readMap(resp.data));
   }
 
   Future<List<LateEarlyRecord>> getLateEarlyReport({String? date}) async {
     final resp = await _dio.get(ApiConfig.lateEarlyReport,
-        queryParameters: date != null ? {'date': date} : null);
-    return (resp.data as List).map((e) => LateEarlyRecord.fromJson(e)).toList();
+        queryParameters: _query({'date': date}));
+    return _readList(resp.data).map(LateEarlyRecord.fromJson).toList();
   }
 
-  Future<ApiResponse> calculateDailyAttendance({DateTime? startDate, DateTime? endDate, int? personnelId}) async {
+  Future<ApiResponse> calculateDailyAttendance(
+      {DateTime? startDate, DateTime? endDate, int? personnelId}) async {
     final params = <String, dynamic>{};
-    if (startDate != null) params['baslangicTarihi'] = startDate.toIso8601String();
+    if (startDate != null) {
+      params['baslangicTarihi'] = startDate.toIso8601String();
+    }
     if (endDate != null) params['bitisTarihi'] = endDate.toIso8601String();
     if (personnelId != null) params['personelId'] = personnelId;
-    final resp = await _dio.post(ApiConfig.calculateDailyAttendance, queryParameters: params);
-    return ApiResponse.fromJson(resp.data);
+    final resp = await _dio.post(ApiConfig.calculateDailyAttendance,
+        queryParameters: params);
+    return ApiResponse.fromJson(_readMap(resp.data));
   }
 
   // ══════════ PERSONEL ══════════
@@ -185,50 +222,54 @@ class ApiService {
   Future<List<AttendanceRecord>> getDailyReport(int personnelId) async {
     final resp = await _dio.get(ApiConfig.dailyReport,
         queryParameters: {'personnel_id': personnelId});
-    return (resp.data as List).map((e) => AttendanceRecord.fromJson(e)).toList();
+    return _readList(resp.data).map(AttendanceRecord.fromJson).toList();
   }
 
   Future<List<AttendanceRecord>> getWeeklyReport(int personnelId) async {
     final resp = await _dio.get(ApiConfig.weeklyReport,
         queryParameters: {'personnel_id': personnelId});
-    return (resp.data as List).map((e) => AttendanceRecord.fromJson(e)).toList();
+    return _readList(resp.data).map(AttendanceRecord.fromJson).toList();
   }
 
-  Future<MonthlyOvertime> getMonthlyOvertime(int personnelId, String month) async {
+  Future<MonthlyOvertime> getMonthlyOvertime(
+      int personnelId, String month) async {
     final resp = await _dio.get(ApiConfig.monthlyOvertime,
         queryParameters: {'personnel_id': personnelId, 'month': month});
-    return MonthlyOvertime.fromJson(resp.data);
+    return MonthlyOvertime.fromJson(_readMap(resp.data));
   }
 
   Future<ApiResponse> submitLeaveRequest(LeaveSubmitRequest request) async {
-    final resp = await _dio.post(ApiConfig.leaveRequest, data: request.toJson());
-    return ApiResponse.fromJson(resp.data);
+    final resp =
+        await _dio.post(ApiConfig.leaveRequest, data: request.toJson());
+    return ApiResponse.fromJson(_readMap(resp.data));
   }
 
   Future<List<LeaveRequest>> getLeaveHistory(int personnelId) async {
     final resp = await _dio.get(ApiConfig.leaveHistory,
         queryParameters: {'personnel_id': personnelId});
-    return (resp.data as List).map((e) => LeaveRequest.fromJson(e)).toList();
+    return _readList(resp.data).map(LeaveRequest.fromJson).toList();
   }
 
   Future<ApiResponse> submitAdvanceRequest(AdvanceSubmitRequest request) async {
-    final resp = await _dio.post(ApiConfig.advanceRequest, data: request.toJson());
-    return ApiResponse.fromJson(resp.data);
+    final resp =
+        await _dio.post(ApiConfig.advanceRequest, data: request.toJson());
+    return ApiResponse.fromJson(_readMap(resp.data));
   }
 
   Future<List<AdvanceRequest>> getAdvanceHistory(int personnelId) async {
     final resp = await _dio.get(ApiConfig.advanceHistory,
         queryParameters: {'personnel_id': personnelId});
-    return (resp.data as List).map((e) => AdvanceRequest.fromJson(e)).toList();
+    return _readList(resp.data).map(AdvanceRequest.fromJson).toList();
   }
 
   Future<CheckInOutResponse> checkInOut(CheckInOutRequest request) async {
     final resp = await _dio.post(ApiConfig.checkInOut, data: request.toJson());
-    return CheckInOutResponse.fromJson(resp.data);
+    return CheckInOutResponse.fromJson(_readMap(resp.data));
   }
 
   Future<CheckInOutResponse> qrCheckInOut(CheckInOutRequest request) async {
-    final resp = await _dio.post(ApiConfig.qrCheckInOut, data: request.toJson());
-    return CheckInOutResponse.fromJson(resp.data);
+    final resp =
+        await _dio.post(ApiConfig.qrCheckInOut, data: request.toJson());
+    return CheckInOutResponse.fromJson(_readMap(resp.data));
   }
 }

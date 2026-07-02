@@ -10,7 +10,8 @@ class ApiConfig {
   static const String personnelList = 'patron/personnel-list';
   static const String departmentList = 'departments';
   static const String pendingLeaveRequests = 'patron/pending-leave-requests';
-  static const String pendingAdvanceRequests = 'patron/pending-advance-requests';
+  static const String pendingAdvanceRequests =
+      'patron/pending-advance-requests';
   static const String approveRequest = 'patron/approve-request';
   static const String rejectRequest = 'patron/reject-request';
   static const String lateEarlyReport = 'patron/late-early-report';

@@ -30,7 +30,13 @@ class PdksCard extends StatelessWidget {
   final EdgeInsetsGeometry? margin;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
-  const PdksCard({super.key, required this.child, this.padding, this.margin, this.onTap, this.onLongPress});
+  const PdksCard(
+      {super.key,
+      required this.child,
+      this.padding,
+      this.margin,
+      this.onTap,
+      this.onLongPress});
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +67,12 @@ class MenuCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final VoidCallback onTap;
-  const MenuCard({super.key, required this.accentColor, required this.title, required this.subtitle, required this.onTap});
+  const MenuCard(
+      {super.key,
+      required this.accentColor,
+      required this.title,
+      required this.subtitle,
+      required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -69,18 +80,31 @@ class MenuCard extends StatelessWidget {
       onTap: onTap,
       child: Row(
         children: [
-          Container(width: 4, height: 40, decoration: BoxDecoration(
-            color: accentColor, borderRadius: BorderRadius.circular(2),
-          )),
+          Container(
+              width: 4,
+              height: 40,
+              decoration: BoxDecoration(
+                color: accentColor,
+                borderRadius: BorderRadius.circular(2),
+              )),
           const SizedBox(width: AppDimens.spacingSm),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontSize: AppDimens.textSubtitle, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title,
+                  style: const TextStyle(
+                      fontSize: AppDimens.textSubtitle,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary)),
               const SizedBox(height: 2),
-              Text(subtitle, style: const TextStyle(fontSize: AppDimens.textCaption, color: AppColors.textSecondary)),
+              Text(subtitle,
+                  style: const TextStyle(
+                      fontSize: AppDimens.textCaption,
+                      color: AppColors.textSecondary)),
             ]),
           ),
-          const Icon(Icons.play_arrow, size: AppDimens.iconSizeSm, color: AppColors.primary),
+          const Icon(Icons.play_arrow,
+              size: AppDimens.iconSizeSm, color: AppColors.primary),
         ],
       ),
     );
@@ -93,7 +117,12 @@ class SummaryBox extends StatelessWidget {
   final String value;
   final Color valueColor;
   final VoidCallback? onTap;
-  const SummaryBox({super.key, required this.label, required this.value, required this.valueColor, this.onTap});
+  const SummaryBox(
+      {super.key,
+      required this.label,
+      required this.value,
+      required this.valueColor,
+      this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -106,9 +135,17 @@ class SummaryBox extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppDimens.cardRadius),
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(value, style: TextStyle(fontSize: AppDimens.textLargeNumber, fontWeight: FontWeight.bold, color: valueColor)),
+          Text(value,
+              style: TextStyle(
+                  fontSize: AppDimens.textLargeNumber,
+                  fontWeight: FontWeight.bold,
+                  color: valueColor)),
           const SizedBox(height: 2),
-          Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: AppDimens.textCaption, color: AppColors.textSecondary)),
+          Text(label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: AppDimens.textCaption,
+                  color: AppColors.textSecondary)),
         ]),
       ),
     );
@@ -125,21 +162,55 @@ class StatusBadge extends StatelessWidget {
     Color bg, fg;
     String text;
     switch (status) {
-      case 'approved': bg = const Color(0xFFE8F5E9); fg = AppColors.statusSuccess; text = 'Onaylandı';
-      case 'rejected': bg = const Color(0xFFFFEBEE); fg = AppColors.statusDanger; text = 'Reddedildi';
-      case 'pending': bg = const Color(0xFFFFF8E1); fg = AppColors.statusWarning; text = 'Bekliyor';
-      case 'normal': bg = const Color(0xFFE8F5E9); fg = AppColors.statusSuccess; text = 'Normal';
-      case 'late': bg = const Color(0xFFFFEBEE); fg = AppColors.statusDanger; text = 'Geç';
-      case 'early': bg = const Color(0xFFFBE9E7); fg = AppColors.statusEarly; text = 'Erken Çıkış';
-      case 'absent': bg = const Color(0xFFFFEBEE); fg = AppColors.statusDanger; text = 'Devamsız';
-      case 'leave': case 'on_leave': bg = const Color(0xFFE3F2FD); fg = AppColors.statusInfo; text = 'İzinli';
-      case 'active': bg = const Color(0xFFE8F5E9); fg = AppColors.statusSuccess; text = 'Aktif';
-      default: bg = const Color(0xFFF5F5F5); fg = AppColors.statusNeutral; text = status;
+      case 'approved':
+        bg = const Color(0xFFE8F5E9);
+        fg = AppColors.statusSuccess;
+        text = 'Onaylandı';
+      case 'rejected':
+        bg = const Color(0xFFFFEBEE);
+        fg = AppColors.statusDanger;
+        text = 'Reddedildi';
+      case 'pending':
+        bg = const Color(0xFFFFF8E1);
+        fg = AppColors.statusWarning;
+        text = 'Bekliyor';
+      case 'normal':
+        bg = const Color(0xFFE8F5E9);
+        fg = AppColors.statusSuccess;
+        text = 'Normal';
+      case 'late':
+        bg = const Color(0xFFFFEBEE);
+        fg = AppColors.statusDanger;
+        text = 'Geç';
+      case 'early':
+        bg = const Color(0xFFFBE9E7);
+        fg = AppColors.statusEarly;
+        text = 'Erken Çıkış';
+      case 'absent':
+        bg = const Color(0xFFFFEBEE);
+        fg = AppColors.statusDanger;
+        text = 'Devamsız';
+      case 'leave':
+      case 'on_leave':
+        bg = const Color(0xFFE3F2FD);
+        fg = AppColors.statusInfo;
+        text = 'İzinli';
+      case 'active':
+        bg = const Color(0xFFE8F5E9);
+        fg = AppColors.statusSuccess;
+        text = 'Aktif';
+      default:
+        bg = const Color(0xFFF5F5F5);
+        fg = AppColors.statusNeutral;
+        text = status;
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
-      child: Text(text, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: fg)),
+      decoration:
+          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+      child: Text(text,
+          style:
+              TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: fg)),
     );
   }
 }
@@ -154,8 +225,10 @@ class EmptyState extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppDimens.spacingXl),
-        child: Text(message, textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: AppDimens.textBody, color: AppColors.textSecondary)),
+        child: Text(message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+                fontSize: AppDimens.textBody, color: AppColors.textSecondary)),
       ),
     );
   }
@@ -167,13 +240,20 @@ class GradientBox extends StatelessWidget {
   final double? width;
   final double? height;
   final BorderRadius? borderRadius;
-  const GradientBox({super.key, required this.child, this.width, this.height, this.borderRadius});
+  const GradientBox(
+      {super.key,
+      required this.child,
+      this.width,
+      this.height,
+      this.borderRadius});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: width, height: height,
-      decoration: BoxDecoration(gradient: AppColors.orangeGradient, borderRadius: borderRadius),
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+          gradient: AppColors.orangeGradient, borderRadius: borderRadius),
       child: child,
     );
   }

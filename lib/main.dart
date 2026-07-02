@@ -77,24 +77,31 @@ class OnlinePDKSApp extends StatelessWidget {
   Widget build(BuildContext context) {
     // Release modda kırmızı hata ekranı yerine kullanıcı dostu ekran göster
     if (kReleaseMode) {
-      ErrorWidget.builder = (details) => Material(
-        color: AppColors.background,
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(AppDimens.spacingLg),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.warning_amber_rounded, size: 64, color: AppColors.statusWarning),
-                const SizedBox(height: AppDimens.spacingMd),
-                const Text('Bir sorun oluştu', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
-                const SizedBox(height: AppDimens.spacingSm),
-                const Text('Lütfen uygulamayı yeniden başlatın.', style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
-              ],
+      ErrorWidget.builder = (details) => const Material(
+            color: AppColors.background,
+            child: Center(
+              child: Padding(
+                padding: EdgeInsets.all(AppDimens.spacingLg),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.warning_amber_rounded,
+                        size: 64, color: AppColors.statusWarning),
+                    SizedBox(height: AppDimens.spacingMd),
+                    Text('Bir sorun oluştu',
+                        style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary)),
+                    SizedBox(height: AppDimens.spacingSm),
+                    Text('Lütfen uygulamayı yeniden başlatın.',
+                        style: TextStyle(
+                            fontSize: 14, color: AppColors.textSecondary)),
+                  ],
+                ),
+              ),
             ),
-          ),
-        ),
-      );
+          );
     }
 
     return MaterialApp(
@@ -117,20 +124,26 @@ class OnlinePDKSApp extends StatelessWidget {
           foregroundColor: AppColors.white,
           elevation: 0,
           centerTitle: false,
-          titleTextStyle: TextStyle(color: AppColors.white, fontSize: 18, fontWeight: FontWeight.bold),
+          titleTextStyle: TextStyle(
+              color: AppColors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.bold),
         ),
         cardTheme: CardThemeData(
           color: AppColors.cardBackground,
           elevation: 2,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimens.cardRadius)),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppDimens.cardRadius)),
         ),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.primary,
             foregroundColor: AppColors.white,
             minimumSize: const Size(double.infinity, AppDimens.buttonHeight),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimens.buttonRadius)),
-            textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppDimens.buttonRadius)),
+            textStyle:
+                const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             elevation: 0,
           ),
         ),
@@ -146,7 +159,8 @@ class OnlinePDKSApp extends StatelessWidget {
             borderSide: const BorderSide(color: AppColors.divider),
           ),
           hintStyle: const TextStyle(color: AppColors.textHint),
-          contentPadding: const EdgeInsets.symmetric(horizontal: AppDimens.spacingMd, vertical: 14),
+          contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppDimens.spacingMd, vertical: 14),
         ),
         dividerColor: AppColors.divider,
       ),

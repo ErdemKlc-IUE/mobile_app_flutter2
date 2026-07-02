@@ -32,16 +32,22 @@ class ModuleSelectionScreen extends StatelessWidget {
                 // Başlık
                 const SizedBox(height: 40),
                 const Text('OnlinePDKS',
-                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.white)),
+                    style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.white)),
                 const SizedBox(height: 8),
                 Text('Personel Devam Kontrol Sistemi',
-                    style: TextStyle(fontSize: AppDimens.textBody, color: AppColors.white.withOpacity(0.8))),
+                    style: TextStyle(
+                        fontSize: AppDimens.textBody,
+                        color: AppColors.white.withValues(alpha: 0.8))),
 
                 const SizedBox(height: 60),
 
                 // Kartlar
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppDimens.spacingLg),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppDimens.spacingLg),
                   child: Column(children: [
                     // Patron Kartı
                     _ModuleCard(
@@ -70,10 +76,12 @@ class ModuleSelectionScreen extends StatelessWidget {
 
                 const Spacer(),
 
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppDimens.spacingMd),
+                const Padding(
+                  padding: EdgeInsets.only(bottom: AppDimens.spacingMd),
                   child: Text('v1.0 © 2026 Online PDKS',
-                      style: TextStyle(fontSize: AppDimens.textCaption, color: AppColors.textHint)),
+                      style: TextStyle(
+                          fontSize: AppDimens.textCaption,
+                          color: AppColors.textHint)),
                 ),
               ],
             ),
@@ -84,7 +92,8 @@ class ModuleSelectionScreen extends StatelessWidget {
   }
 
   void _go(BuildContext context, String module) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => LoginScreen(moduleType: module)));
+    Navigator.push(context,
+        MaterialPageRoute(builder: (_) => LoginScreen(moduleType: module)));
   }
 }
 
@@ -93,7 +102,11 @@ class _ModuleCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final VoidCallback onTap;
-  const _ModuleCard({required this.icon, required this.title, required this.subtitle, required this.onTap});
+  const _ModuleCard(
+      {required this.icon,
+      required this.title,
+      required this.subtitle,
+      required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -111,18 +124,30 @@ class _ModuleCard extends StatelessWidget {
             children: [
               // Icon gradient box — 56x56
               Container(
-                width: 56, height: 56,
-                decoration: BoxDecoration(gradient: AppColors.orangeGradient, borderRadius: BorderRadius.circular(12)),
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                    gradient: AppColors.orangeGradient,
+                    borderRadius: BorderRadius.circular(12)),
                 padding: const EdgeInsets.all(14),
                 child: Icon(icon, color: AppColors.white, size: 28),
               ),
               const SizedBox(width: AppDimens.spacingMd),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: const TextStyle(fontSize: AppDimens.textSubtitle, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
-                  const SizedBox(height: 4),
-                  Text(subtitle, style: const TextStyle(fontSize: AppDimens.textCaption, color: AppColors.textSecondary)),
-                ]),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title,
+                          style: const TextStyle(
+                              fontSize: AppDimens.textSubtitle,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textPrimary)),
+                      const SizedBox(height: 4),
+                      Text(subtitle,
+                          style: const TextStyle(
+                              fontSize: AppDimens.textCaption,
+                              color: AppColors.textSecondary)),
+                    ]),
               ),
               const Icon(Icons.play_arrow, size: 24, color: AppColors.primary),
             ],
