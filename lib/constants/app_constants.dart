@@ -92,3 +92,20 @@ class ModuleType {
   static const String patron = 'patron';
   static const String personel = 'personel';
 }
+
+/// Uygulama değerlendirme (rate) pop-up ayarları
+class AppReviewConfig {
+  /// App Store'daki sayısal uygulama kimliği (ör. '1234567890').
+  /// App Store Connect > Uygulama Bilgileri > Apple ID alanından alınır.
+  /// Boş bırakılırsa iOS'ta store yönlendirmesi yapılamaz.
+  static const String iosAppStoreId = '6771380440';
+
+  /// Play Store paket adı (Android yönlendirmesi için yedek).
+  static const String androidPackageName = 'tr.com.onlinepdks.mobile';
+
+  /// Pop-up gösterimleri arasındaki minimum gün sayısı.
+  static const int intervalDays = 7;
+
+  /// İlk gösterimde "Kapat" butonunun pasif kalacağı süre (saniye).
+  static const int firstShowCloseDelaySeconds = 5;
+}

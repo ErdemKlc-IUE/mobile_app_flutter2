@@ -4,7 +4,8 @@ class DashboardSummary {
       onLeaveCount,
       absentCount,
       lateCount,
-      earlyLeaveCount;
+      earlyLeaveCount,
+      insideCount;
   final String? departmentName;
 
   DashboardSummary(
@@ -14,6 +15,7 @@ class DashboardSummary {
       this.absentCount = 0,
       this.lateCount = 0,
       this.earlyLeaveCount = 0,
+      this.insideCount = 0,
       this.departmentName});
 
   factory DashboardSummary.fromJson(Map<String, dynamic> j) => DashboardSummary(
@@ -23,6 +25,7 @@ class DashboardSummary {
         absentCount: j['absent_count'] ?? 0,
         lateCount: j['late_count'] ?? 0,
         earlyLeaveCount: j['early_leave_count'] ?? 0,
+        insideCount: j['inside_count'] ?? 0,
         departmentName: j['department_name'],
       );
 }

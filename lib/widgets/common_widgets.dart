@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../constants/app_theme.dart';
+import '../constants/app_strings.dart';
 
 /// layout_toolbar.xml karşılığı
 class PdksToolbar extends StatelessWidget implements PreferredSizeWidget {
@@ -255,6 +256,103 @@ class GradientBox extends StatelessWidget {
       decoration: BoxDecoration(
           gradient: AppColors.orangeGradient, borderRadius: borderRadius),
       child: child,
+    );
+  }
+}
+
+/// "Şu an içeride" bilgi çubuğu.
+///
+/// [selected] null verilirse yalnızca bilgi + ok gösterir (Patron Dashboard kartı).
+/// [selected] bool verilirse seçilebilir kutu olarak davranır
+/// (Personel Bilgi Kartı ekranındaki liste filtresi).
+class InsideCountBar extends StatelessWidget {
+  final int count;
+  final bool? selected;
+  final VoidCallback? onTap;
+  const InsideCountBar(
+      {super.key, required this.count, this.selected, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final selectable = selected != null;
+    final on = selected ?? false;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppDimens.buttonRadius),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+              horizontal: AppDimens.spacingMd, vertical: 10),
+          decoration: BoxDecoration(
+            color: on
+                ? AppColors.statusSuccess.withValues(alpha: 0.10)
+                : const Color(0xFFF5F5F5),
+            borderRadius: BorderRadius.circular(AppDimens.buttonRadius),
+            border: Border.all(
+              color: on ? AppColors.statusSuccess : AppColors.divider,
+              width: on ? 1.5 : 1,
+            ),
+          ),
+          child: Row(children: [
+            Container(
+                width: 10,
+                height: 10,
+                decoration: const BoxDecoration(
+                    color: AppColors.statusSuccess, shape: BoxShape.circle)),
+            const SizedBox(width: AppDimens.spacingSm),
+            const Expanded(
+                child: Text(AppStrings.insideNowLabel,
+                    style: TextStyle(
+                        fontSize: AppDimens.textBody,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary))),
+            Text('$count',
+                style: const TextStyle(
+                    fontSize: AppDimens.textSubtitle,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.statusSuccess)),
+            const SizedBox(width: 3),
+            const Text(AppStrings.insidePersonSuffix,
+                style: TextStyle(
+                    fontSize: AppDimens.textCaption,
+                    color: AppColors.textSecondary)),
+            const SizedBox(width: AppDimens.spacingSm),
+            if (selectable)
+              Icon(on ? Icons.check_box : Icons.check_box_outline_blank,
+                  size: 22,
+                  color: on ? AppColors.statusSuccess : AppColors.textHint)
+            else
+              const Icon(Icons.chevron_right,
+                  size: 20, color: AppColors.textHint),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Liste satırlarında "İçeride" rozeti
+class InsideBadge extends StatelessWidget {
+  const InsideBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: AppColors.statusSuccess.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: const Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.circle, size: 7, color: AppColors.statusSuccess),
+        SizedBox(width: 4),
+        Text(AppStrings.insideBadge,
+            style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                color: AppColors.statusSuccess)),
+      ]),
     );
   }
 }

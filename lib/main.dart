@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'constants/app_theme.dart';
 import 'constants/app_strings.dart';
 import 'services/session_manager.dart';
@@ -108,6 +109,19 @@ class OnlinePDKSApp extends StatelessWidget {
       title: 'OnlinePDKS',
       navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
+      // ══════ Türkçe yerelleştirme (takvim / saat seçici dahil) ══════
+      locale: const Locale('tr', 'TR'),
+      supportedLocales: const [Locale('tr', 'TR')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      // Saat seçici her zaman 24 saat formatında açılsın
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child ?? const SizedBox.shrink(),
+      ),
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: AppColors.primary,

@@ -11,7 +11,10 @@ import '../../widgets/common_widgets.dart';
 
 /// activity_personnel_detail.xml + item_personnel.xml
 class PersonnelDetailScreen extends StatefulWidget {
-  const PersonnelDetailScreen({super.key});
+  /// Ekran açılırken "sadece içeridekiler" filtresi açık gelsin mi?
+  /// (Patron Dashboard'daki "Şu an içeride" çubuğundan gelindiğinde true)
+  final bool initialInsideOnly;
+  const PersonnelDetailScreen({super.key, this.initialInsideOnly = false});
   @override
   State<PersonnelDetailScreen> createState() => _PersonnelDetailScreenState();
 }
@@ -22,11 +25,13 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
   DashboardSummary _sum = DashboardSummary();
   int? _deptId;
   String? _statusF;
+  bool _insideOnly = false;
   bool _loading = false;
 
   @override
   void initState() {
     super.initState();
+    _insideOnly = widget.initialInsideOnly;
     _loadAll();
   }
 
@@ -62,6 +67,8 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
         if (d != null && p.department != d.name) return false;
       }
       if (_statusF != null && p.status != _statusF) return false;
+      // "Sadece içeridekiler" kutusu — durum filtresiyle birlikte de çalışır
+      if (_insideOnly && !p.isInside) return false;
       return true;
     }).toList();
   }
@@ -71,6 +78,29 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
       _statusF = _statusF == s ? null : s;
       _filter();
     });
+  }
+
+  void _toggleInsideOnly() {
+    setState(() {
+      _insideOnly = !_insideOnly;
+      _filter();
+    });
+  }
+
+  void _clearFilters() {
+    setState(() {
+      _statusF = null;
+      _insideOnly = false;
+      _filter();
+    });
+  }
+
+  /// Aktif filtrelerin okunabilir açıklaması
+  String get _filterLabel {
+    final parts = <String>[];
+    if (_statusF != null) parts.add(PersonnelStatus.display(_statusF!));
+    if (_insideOnly) parts.add(AppStrings.insideBadge);
+    return parts.join(' + ');
   }
 
   void _showOpts(PersonnelInfo p) {
@@ -190,10 +220,7 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
                                   label: 'Mevcut',
                                   value: '${_sum.totalCount}',
                                   valueColor: AppColors.statusInfo,
-                                  onTap: () => setState(() {
-                                        _statusF = null;
-                                        _filter();
-                                      })),
+                                  onTap: _clearFilters),
                               SummaryBox(
                                   label: 'Aktif Çalışan',
                                   value: '${_sum.activeCount}',
@@ -227,24 +254,33 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
                             ]),
                       )),
 
+                  // ═══ Şu an içeride — seçilebilir filtre kutusu ═══
+                  // Tek başına seçilirse içerideki herkesi gösterir; bir durum filtresi
+                  // (ör. Aktif Çalışan) açıkken seçilirse o durumdakilerin içeride olanlarını gösterir.
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(AppDimens.spacingMd, 0,
+                        AppDimens.spacingMd, AppDimens.spacingSm),
+                    child: InsideCountBar(
+                        count: _sum.insideCount,
+                        selected: _insideOnly,
+                        onTap: _toggleInsideOnly),
+                  ),
+
                   // Filtre göstergesi
-                  if (_statusF != null)
+                  if (_statusF != null || _insideOnly)
                     Padding(
                         padding: const EdgeInsets.symmetric(
                             horizontal: AppDimens.spacingMd),
                         child: Row(children: [
                           Expanded(
                               child: Text(
-                                  'Filtre: ${PersonnelStatus.display(_statusF!)}',
+                                  'Filtre: $_filterLabel  (${_filtered.length})',
                                   style: const TextStyle(
                                       fontSize: AppDimens.textCaption,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.primary))),
                           GestureDetector(
-                              onTap: () => setState(() {
-                                    _statusF = null;
-                                    _filter();
-                                  }),
+                              onTap: _clearFilters,
                               child: const Text('✕ Temizle',
                                   style: TextStyle(
                                       fontSize: AppDimens.textCaption,
@@ -265,8 +301,21 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
                               color: AppColors.textPrimary))),
 
                   // Liste
-                  ..._filtered.map(
-                      (p) => _PersonnelItem(p: p, onLong: () => _showOpts(p))),
+                  if (_filtered.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(AppDimens.spacingLg),
+                      child: Center(
+                          child: Text(
+                              _insideOnly
+                                  ? AppStrings.emptyInsideList
+                                  : 'Kayıt bulunamadı',
+                              style: const TextStyle(
+                                  fontSize: AppDimens.textBody,
+                                  color: AppColors.textSecondary))),
+                    )
+                  else
+                    ..._filtered.map((p) =>
+                        _PersonnelItem(p: p, onLong: () => _showOpts(p))),
                   const SizedBox(height: AppDimens.spacingLg),
                 ])),
     );
@@ -328,11 +377,19 @@ class _PersonnelItem extends StatelessWidget {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                    Text(p.name,
-                        style: const TextStyle(
-                            fontSize: AppDimens.textBody,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary)),
+                    Row(children: [
+                      Flexible(
+                          child: Text(p.name,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: AppDimens.textBody,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textPrimary))),
+                      if (p.isInside) ...[
+                        const SizedBox(width: 6),
+                        const InsideBadge()
+                      ],
+                    ]),
                     Text(p.department ?? '',
                         style: const TextStyle(
                             fontSize: AppDimens.textCaption,

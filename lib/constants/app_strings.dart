@@ -121,4 +121,28 @@ class AppStrings {
   static String deviceResetSuccess(String name) =>
       '$name — cihaz kaydı sıfırlandı';
   static const String deviceResetFailed = 'İşlem başarısız';
+
+  // Değerlendirme Pop-up
+  static const String ratingTitle = 'Bizi Değerlendirin';
+  static const String ratingMessage =
+      'OnlinePDKS\'i beğendiyseniz mağazada kısa bir değerlendirme bırakır mısınız? Görüşleriniz uygulamayı geliştirmemize yardımcı oluyor.';
+  static const String ratingRate = 'Değerlendir';
+  static const String ratingClose = 'Kapat';
+  static const String ratingStoreOpenFailed = 'Mağaza sayfası açılamadı';
+
+  // İzin tarih doğrulama
+  static const String errorPastDate =
+      'Geçmiş tarihli izin talebi oluşturulamaz';
+  static const String errorPastTime = 'Geçmiş saat seçilemez';
+  static const String errorEndBeforeStart =
+      'Bitiş tarihi başlangıç tarihinden önce olamaz';
+  static const String errorEndTimeBeforeStart =
+      'Bitiş saati başlangıç saatinden sonra olmalıdır';
+
+  // İçerideki personel
+  static const String insideNowLabel = 'Şu an içeride';
+  static const String insidePersonSuffix = 'kişi';
+  static const String insideOnlyFilter = 'Sadece içeridekiler';
+  static const String insideBadge = 'İçeride';
+  static const String emptyInsideList = 'Şu an içeride personel yok';
 }

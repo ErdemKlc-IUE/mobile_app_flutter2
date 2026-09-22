@@ -3,6 +3,7 @@ import '../../main.dart';
 import '../../constants/app_theme.dart';
 import '../../constants/app_strings.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/rating_dialog.dart';
 import 'location_checkin_screen.dart';
 import 'qr_checkin_screen.dart';
 import 'attendance_report_screen.dart';
@@ -11,8 +12,22 @@ import 'advance_request_screen.dart';
 import 'monthly_overtime_screen.dart';
 
 /// activity_personel_dashboard.xml birebir karşılığı
-class PersonelDashboardScreen extends StatelessWidget {
+class PersonelDashboardScreen extends StatefulWidget {
   const PersonelDashboardScreen({super.key});
+  @override
+  State<PersonelDashboardScreen> createState() =>
+      _PersonelDashboardScreenState();
+}
+
+class _PersonelDashboardScreenState extends State<PersonelDashboardScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // İlk kare çizildikten sonra değerlendirme pop-up'ını kontrol et
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) maybeShowRatingDialog(context);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

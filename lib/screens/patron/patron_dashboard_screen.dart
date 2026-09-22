@@ -6,6 +6,7 @@ import '../../constants/app_constants.dart';
 import '../../models/dashboard_summary.dart';
 import '../../models/department.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/rating_dialog.dart';
 import '../module_selection_screen.dart';
 import 'approval_list_screen.dart';
 import 'personnel_detail_screen.dart';
@@ -30,6 +31,10 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
   void initState() {
     super.initState();
     _loadAll();
+    // İlk kare çizildikten sonra değerlendirme pop-up'ını kontrol et
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) maybeShowRatingDialog(context);
+    });
   }
 
   @override
@@ -77,9 +82,7 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
         ));
       }
     } finally {
-      if (mounted) {
-        setState(() => _puantajLoading = false);
-      }
+      if (mounted) setState(() => _puantajLoading = false);
     }
   }
 
@@ -253,6 +256,18 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
                 value: '${_summary.earlyLeaveCount}',
                 valueColor: AppColors.statusEarly),
           ],
+        ),
+        const SizedBox(height: AppDimens.spacingSm),
+
+        // ═══ Şu an içeride olan personel sayısı ═══
+        // Dokununca doğrudan içeridekiler filtresi açık olarak listeye gider
+        InsideCountBar(
+          count: _summary.insideCount,
+          onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (_) =>
+                      const PersonnelDetailScreen(initialInsideOnly: true))),
         ),
         const SizedBox(height: AppDimens.spacingSm),
 

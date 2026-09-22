@@ -73,45 +73,168 @@ class _LeaveFormState extends State<_LeaveForm> {
   bool get _hourly => _typeIdx == 2;
   bool get _daily => _typeIdx == 1;
 
-  Future<void> _pickDate(TextEditingController c) async {
-    final d = await showDatePicker(
-        context: context,
-        initialDate: DateTime.now(),
-        firstDate: DateTime(2020),
-        lastDate: DateTime(2030));
-    if (d != null) {
-      c.text = _df.format(d);
-      if ((_daily || _hourly) && c == _startD) _endD.text = c.text;
-      setState(() {});
+  // ══════════ TARİH / SAAT YARDIMCILARI ══════════
+
+  /// Bugün — saat bilgisi olmadan
+  DateTime get _today {
+    final n = DateTime.now();
+    return DateTime(n.year, n.month, n.day);
+  }
+
+  DateTime? _parseDate(String s) {
+    if (s.isEmpty) return null;
+    try {
+      return _df.parseStrict(s);
+    } catch (_) {
+      return null;
     }
   }
 
-  Future<void> _pickTime(TextEditingController c) async {
-    final t =
-        await showTimePicker(context: context, initialTime: TimeOfDay.now());
-    if (t != null) {
-      c.text = _tf.format(DateTime(0, 0, 0, t.hour, t.minute));
-      setState(() {});
+  TimeOfDay? _parseTime(String s) {
+    final p = s.split(':');
+    if (p.length != 2) return null;
+    final h = int.tryParse(p[0]), m = int.tryParse(p[1]);
+    if (h == null || m == null) return null;
+    return TimeOfDay(hour: h, minute: m);
+  }
+
+  int _minutes(TimeOfDay t) => t.hour * 60 + t.minute;
+
+  /// Seçilen tarih bugünse ve saat şu andan önceyse true
+  bool _isPastTime(DateTime date, TimeOfDay t) {
+    if (date.isAfter(_today)) return false;
+    return DateTime(date.year, date.month, date.day, t.hour, t.minute)
+        .isBefore(DateTime.now());
+  }
+
+  Future<void> _pickDate(TextEditingController c) async {
+    final isStart = c == _startD;
+
+    // Alt sınır: hiçbir tarih bugünden eski olamaz.
+    // Bitiş tarihi ayrıca başlangıç tarihinden de eski olamaz.
+    DateTime first = _today;
+    if (!isStart) {
+      final sd = _parseDate(_startD.text);
+      if (sd != null && sd.isAfter(first)) first = sd;
     }
+
+    DateTime initial = _parseDate(c.text) ?? first;
+    if (initial.isBefore(first)) initial = first;
+
+    final d = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: first,
+      lastDate: DateTime(_today.year + 5, 12, 31),
+    );
+    if (d == null) return;
+
+    c.text = _df.format(d);
+
+    if (isStart) {
+      if (_daily || _hourly) {
+        _endD.text = c.text;
+      } else {
+        // Başlangıç ileri alındıysa geçersiz kalan bitiş tarihini temizle
+        final ed = _parseDate(_endD.text);
+        if (ed != null && ed.isBefore(d)) _endD.clear();
+      }
+      // Bugüne çekildiyse geçmişte kalan saat seçimlerini temizle
+      if (_hourly) {
+        final st = _parseTime(_startT.text);
+        if (st != null && _isPastTime(d, st)) _startT.clear();
+        final et = _parseTime(_endT.text);
+        if (et != null && _isPastTime(d, et)) _endT.clear();
+      }
+    }
+    setState(() {});
+  }
+
+  Future<void> _pickTime(TextEditingController c) async {
+    final date = _parseDate(_startD.text);
+    if (date == null) {
+      _msg(AppStrings.errorStartDateRequired);
+      return;
+    }
+
+    final isToday = !date.isAfter(_today);
+    final now = TimeOfDay.now();
+    TimeOfDay initial = _parseTime(c.text) ??
+        (isToday ? now : const TimeOfDay(hour: 8, minute: 0));
+    if (_isPastTime(date, initial)) initial = now;
+
+    final t = await showTimePicker(context: context, initialTime: initial);
+    if (t == null) return;
+
+    // Bugün için geçmiş saat seçilemez
+    if (_isPastTime(date, t)) {
+      _msg(AppStrings.errorPastTime);
+      return;
+    }
+
+    if (c == _endT) {
+      final st = _parseTime(_startT.text);
+      if (st != null && _minutes(t) <= _minutes(st)) {
+        _msg(AppStrings.errorEndTimeBeforeStart);
+        return;
+      }
+    } else {
+      // Başlangıç saati ileri alındıysa geçersiz kalan bitiş saatini temizle
+      final et = _parseTime(_endT.text);
+      if (et != null && _minutes(et) <= _minutes(t)) _endT.clear();
+    }
+
+    c.text = _tf.format(DateTime(0, 1, 1, t.hour, t.minute));
+    setState(() {});
   }
 
   void _msg(String m) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   Future<void> _submit() async {
-    if (_startD.text.isEmpty) {
+    final sd = _parseDate(_startD.text);
+    if (sd == null) {
       _msg(AppStrings.errorStartDateRequired);
       return;
     }
-    if (_typeIdx == 0 && _endD.text.isEmpty) {
-      _msg(AppStrings.errorEndDateRequired);
+    if (sd.isBefore(_today)) {
+      _msg(AppStrings.errorPastDate);
       return;
     }
-    if (_hourly && (_startT.text.isEmpty || _endT.text.isEmpty)) {
-      _msg(AppStrings.errorTimeRangeRequired);
-      return;
+
+    if (_daily || _hourly) {
+      _endD.text = _startD.text;
+    } else {
+      final ed = _parseDate(_endD.text);
+      if (ed == null) {
+        _msg(AppStrings.errorEndDateRequired);
+        return;
+      }
+      if (ed.isBefore(_today)) {
+        _msg(AppStrings.errorPastDate);
+        return;
+      }
+      if (ed.isBefore(sd)) {
+        _msg(AppStrings.errorEndBeforeStart);
+        return;
+      }
     }
-    if (_daily || _hourly) _endD.text = _startD.text;
+
+    if (_hourly) {
+      final st = _parseTime(_startT.text), et = _parseTime(_endT.text);
+      if (st == null || et == null) {
+        _msg(AppStrings.errorTimeRangeRequired);
+        return;
+      }
+      if (_isPastTime(sd, st)) {
+        _msg(AppStrings.errorPastTime);
+        return;
+      }
+      if (_minutes(et) <= _minutes(st)) {
+        _msg(AppStrings.errorEndTimeBeforeStart);
+        return;
+      }
+    }
     setState(() => _loading = true);
     try {
       final req = LeaveSubmitRequest(
@@ -142,9 +265,7 @@ class _LeaveFormState extends State<_LeaveForm> {
             'İşlem sırasında bir hata oluştu. Lütfen internet bağlantınızı kontrol edip tekrar deneyin.');
       }
     } finally {
-      if (mounted) {
-        setState(() => _loading = false);
-      }
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -294,9 +415,7 @@ class _LeaveHistState extends State<_LeaveHist> {
     try {
       _items = await apiService.getLeaveHistory(sessionManager.personnelId);
     } catch (_) {}
-    if (mounted) {
-      setState(() => _loading = false);
-    }
+    if (mounted) setState(() => _loading = false);
   }
 
   @override

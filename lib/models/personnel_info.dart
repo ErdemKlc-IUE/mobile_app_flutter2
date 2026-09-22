@@ -7,6 +7,9 @@ class PersonnelInfo {
   final String status;
   final bool isPatron;
 
+  /// Sunucudaki is_inside — personel şu an firma içinde mi?
+  final bool isInside;
+
   PersonnelInfo(
       {required this.id,
       required this.name,
@@ -14,15 +17,19 @@ class PersonnelInfo {
       this.checkIn,
       this.checkOut,
       this.status = '',
-      this.isPatron = false});
+      this.isPatron = false,
+      this.isInside = false});
 
   String get statusDisplay => PersonnelStatus.display(status);
 
   factory PersonnelInfo.fromJson(Map<String, dynamic> j) {
-    bool patron = false;
-    final raw = j['is_patron'];
-    if (raw is bool) patron = raw;
-    if (raw is num) patron = raw.toInt() == 1;
+    bool asBool(dynamic raw) {
+      if (raw is bool) return raw;
+      if (raw is num) return raw.toInt() == 1;
+      if (raw is String) return raw.toLowerCase() == 'true' || raw == '1';
+      return false;
+    }
+
     return PersonnelInfo(
         id: j['id'] ?? 0,
         name: j['name'] ?? '',
@@ -30,6 +37,7 @@ class PersonnelInfo {
         checkIn: j['check_in'],
         checkOut: j['check_out'],
         status: j['status'] ?? '',
-        isPatron: patron);
+        isPatron: asBool(j['is_patron']),
+        isInside: asBool(j['is_inside']));
   }
 }
