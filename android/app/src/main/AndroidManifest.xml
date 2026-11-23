@@ -8,7 +8,7 @@
 
     <!-- Cihaz filtreleme — kamerasız cihazlarda mağazada görünmez -->
     <uses-feature android:name="android.hardware.camera" android:required="true" />
-    <uses-feature android:name="android.hardware.location.gps" android:required="true" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <application
         android:label="OnlinePDKS"

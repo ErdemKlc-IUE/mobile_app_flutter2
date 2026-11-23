@@ -446,7 +446,7 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
               ? Stack(children: [
                   MobileScanner(
                     onDetect: _onDetect,
-                    errorBuilder: (context, error, child) {
+                    errorBuilder: (context, error) {
                       return Container(
                         color: Colors.black87,
                         child: Center(
