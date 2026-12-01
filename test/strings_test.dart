@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:online_pdks/constants/app_strings.dart';
+import 'package:online_pdks/constants/app_theme.dart';
 import 'package:online_pdks/utils/date_utils.dart';
 
 void main() {
@@ -30,5 +31,24 @@ void main() {
     expect(PdksDate.parseHours('7:30'), 7.5);
     expect(PdksDate.parseHours('7,5'), 7.5);
     expect(PdksDate.parseHours('-'), isNull);
+  });
+
+  test('tüm tema renkleri iki modda da okunabiliyor (özyineleme yok)', () {
+    for (final dark in [false, true]) {
+      AppColors.isDark = dark;
+      final colors = [
+        AppColors.primaryVeryLight,
+        AppColors.background,
+        AppColors.cardBackground,
+        AppColors.surface,
+        AppColors.inputFill,
+        AppColors.textPrimary,
+        AppColors.textSecondary,
+        AppColors.textHint,
+        AppColors.divider,
+      ];
+      expect(colors.length, 9);
+    }
+    AppColors.isDark = false;
   });
 }

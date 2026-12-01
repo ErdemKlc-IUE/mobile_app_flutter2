@@ -25,7 +25,7 @@ class AppColors {
 
   /// Metin kutusu / açılır liste arka planı
   static Color get inputFill =>
-      isDark ? const Color(0xFF2A2A2A) : AppColors.inputFill;
+      isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5);
 
   // Metin
   static Color get textPrimary =>
