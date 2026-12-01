@@ -1,6 +1,11 @@
 class ApiConfig {
   static const String baseUrl = 'https://onlinepdks.com.tr/mobile/api/';
 
+  /// Tarih parametresi gönderilen uç noktalarda kullanılan biçim
+  /// (ör. patron/late-early-report?date=...). Sunucu farklı bir biçim
+  /// bekliyorsa yalnızca burası değiştirilir.
+  static const String dateParamFormat = 'yyyy-MM-dd';
+
   // AUTH
   static const String login = 'login';
   static const String resetDevice = 'auth/reset-device';

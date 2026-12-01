@@ -211,4 +211,46 @@ class AppStrings {
   static const String errorGeneric =
       'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.';
   static String versionLabel(String v) => 'v$v © 2026 Online PDKS';
+
+  // ══════ v1.2: Patron ekranları ══════
+  static const String btnApprove = 'Onayla';
+  static const String btnReject = 'Reddet';
+  static const String btnReset = 'Sıfırla';
+  static const String approvalNoteHint = 'Not (isteğe bağlı)';
+  static const String rejectNoteHint = 'Red gerekçesi (isteğe bağlı)';
+  static const String lateEarlyDefaultDay = 'Son gün (dün)';
+  static const String previousDay = 'Önceki gün';
+  static const String nextDay = 'Sonraki gün';
+  static const String pickDate = 'Tarih seç';
+  static const String emptyOvertimeDay =
+      'Bu gün fazla mesai yapan personel yok';
+  static const String emptyUndertimeDay =
+      'Bu gün eksik mesaisi olan personel yok';
+  static const String searchPersonnelHint = 'Personel ara';
+  static const String sortTitle = 'Sırala';
+  static const String sortByName = 'Ada göre';
+  static const String sortByCheckIn = 'Giriş saatine göre';
+  static const String sortByStatus = 'Duruma göre';
+  static const String profileAttendanceSubtitle =
+      'Günlük ve haftalık giriş-çıkışlar';
+  static const String profileOvertimeSubtitle = 'Aylık çalışma ve mesai özeti';
+  static const String profileLeaveHistory = 'İzin Geçmişi';
+  static const String profileLeaveSubtitle = 'Personelin izin talepleri';
+  static const String profileAccessNote =
+      'Raporlar açılmazsa sunucu, patron hesabıyla diğer personelin '
+      'raporlarına erişime izin vermiyor demektir.';
+  static const String titlePendingRequests = 'Bekleyen Talepler';
+  static String seeAllPending(int n) => 'Tümü ($n)';
+  static const String kindAll = 'Tümü';
+  static const String kindAnnual = 'Yıllık';
+  static const String kindDaily = 'Günlük';
+  static const String kindHourly = 'Saatlik';
+  static const String kindAdvance = 'Avans';
+  static const String titleLeaveCalendar = 'İzin Takvimi';
+  static const String leaveCalendarSubtitle =
+      'Onaylanmış izinler aylık görünümde';
+  static const String today = 'Bugün';
+  static String leaveCalendarDayTitle(String day, int n) =>
+      '$day — $n kişi izinli';
+  static const String leaveCalendarEmptyDay = 'Bu gün izinli personel yok.';
 }

@@ -6,7 +6,9 @@ import '../../constants/app_constants.dart';
 import '../../models/personnel_info.dart';
 import '../../models/dashboard_summary.dart';
 import '../../models/department.dart';
-import '../../models/reset_device_request.dart';
+import '../../utils/date_utils.dart';
+import '../../widgets/device_reset.dart';
+import 'personnel_profile_screen.dart';
 import '../../widgets/common_widgets.dart';
 
 /// activity_personnel_detail.xml + item_personnel.xml
@@ -27,6 +29,9 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
   String? _statusF;
   bool _insideOnly = false;
   bool _loading = false;
+  final _searchCtrl = TextEditingController();
+  String _query = '';
+  _PersonnelSort _sort = _PersonnelSort.name;
   String? _error;
 
   @override
@@ -34,6 +39,12 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
     super.initState();
     _insideOnly = widget.initialInsideOnly;
     _loadAll();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _loadAll() async {
@@ -75,8 +86,60 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
       if (_statusF != null && p.status != _statusF) return false;
       // "Sadece içeridekiler" kutusu — durum filtresiyle birlikte de çalışır
       if (_insideOnly && !p.isInside) return false;
+      if (_query.trim().isNotEmpty &&
+          !_norm(p.name).contains(_norm(_query.trim()))) {
+        return false;
+      }
       return true;
     }).toList();
+    _sortList();
+  }
+
+  /// Türkçe karakter ve büyük/küçük harf duyarsız arama
+  static String _norm(String s) => s
+      .replaceAll('İ', 'i')
+      .replaceAll('I', 'ı')
+      .toLowerCase()
+      .replaceAll('ı', 'i')
+      .replaceAll('ş', 's')
+      .replaceAll('ğ', 'g')
+      .replaceAll('ü', 'u')
+      .replaceAll('ö', 'o')
+      .replaceAll('ç', 'c');
+
+  static const _statusOrder = [
+    PersonnelStatus.active,
+    PersonnelStatus.late,
+    PersonnelStatus.early,
+    PersonnelStatus.onLeave,
+    PersonnelStatus.absent,
+  ];
+
+  void _sortList() {
+    int byName(PersonnelInfo a, PersonnelInfo b) =>
+        _norm(a.name).compareTo(_norm(b.name));
+    switch (_sort) {
+      case _PersonnelSort.name:
+        _filtered.sort(byName);
+      case _PersonnelSort.checkIn:
+        // Giriş yapanlar saat sırasıyla önde, yapmayanlar sonda
+        _filtered.sort((a, b) {
+          final ma = PdksDate.parseMinutes(a.checkIn);
+          final mb = PdksDate.parseMinutes(b.checkIn);
+          if (ma == null && mb == null) return byName(a, b);
+          if (ma == null) return 1;
+          if (mb == null) return -1;
+          return ma != mb ? ma.compareTo(mb) : byName(a, b);
+        });
+      case _PersonnelSort.status:
+        _filtered.sort((a, b) {
+          int ia = _statusOrder.indexOf(a.status);
+          int ib = _statusOrder.indexOf(b.status);
+          if (ia < 0) ia = _statusOrder.length;
+          if (ib < 0) ib = _statusOrder.length;
+          return ia != ib ? ia.compareTo(ib) : byName(a, b);
+        });
+    }
   }
 
   void _onStatusTap(String s) {
@@ -124,48 +187,66 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
             )));
   }
 
-  void _confirmReset(PersonnelInfo p) {
-    showDialog(
-        context: context,
-        builder: (_) => AlertDialog(
-              title: const Text('Cihaz Kaydını Sıfırla'),
-              content: Text(AppStrings.deviceResetMessage(p.name)),
-              actions: [
-                TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text(AppStrings.btnCancel)),
-                TextButton(
-                    child: const Text('Sıfırla',
-                        style: TextStyle(color: AppColors.statusDanger)),
-                    onPressed: () async {
-                      Navigator.pop(context);
-                      try {
-                        final r = await apiService.resetDevice(
-                            ResetDeviceRequest(
-                                personnelId: p.id,
-                                resetBy: sessionManager.personnelId));
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                              content: Text(r.success
-                                  ? AppStrings.deviceResetSuccess(p.name)
-                                  : AppStrings.deviceResetFailed)));
-                        }
-                      } catch (e) {
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(apiErrorMessage(e))));
-                        }
-                      }
-                    }),
-              ],
-            ));
+  void _confirmReset(PersonnelInfo p) => confirmDeviceReset(context, p);
+
+  void _openProfile(PersonnelInfo p) => Navigator.push(context,
+      MaterialPageRoute(builder: (_) => PersonnelProfileScreen(person: p)));
+
+  Widget _searchBar() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+          AppDimens.spacingMd, AppDimens.spacingSm, AppDimens.spacingMd, 0),
+      child: TextField(
+        controller: _searchCtrl,
+        textInputAction: TextInputAction.search,
+        decoration: InputDecoration(
+          hintText: AppStrings.searchPersonnelHint,
+          prefixIcon: const Icon(Icons.search),
+          suffixIcon: _query.isEmpty
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.clear),
+                  onPressed: () {
+                    _searchCtrl.clear();
+                    setState(() {
+                      _query = '';
+                      _filter();
+                    });
+                  }),
+        ),
+        onChanged: (v) => setState(() {
+          _query = v;
+          _filter();
+        }),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const PdksToolbar(title: AppStrings.titlePersonnelDetail),
+      appBar: PdksToolbar(title: AppStrings.titlePersonnelDetail, actions: [
+        PopupMenuButton<_PersonnelSort>(
+          icon: const Icon(Icons.sort),
+          tooltip: AppStrings.sortTitle,
+          initialValue: _sort,
+          onSelected: (v) => setState(() {
+            _sort = v;
+            _filter();
+          }),
+          itemBuilder: (_) => const [
+            PopupMenuItem(
+                value: _PersonnelSort.name, child: Text(AppStrings.sortByName)),
+            PopupMenuItem(
+                value: _PersonnelSort.checkIn,
+                child: Text(AppStrings.sortByCheckIn)),
+            PopupMenuItem(
+                value: _PersonnelSort.status,
+                child: Text(AppStrings.sortByStatus)),
+          ],
+        ),
+      ]),
       body: RefreshIndicator(
           color: AppColors.primary,
           onRefresh: _loadAll,
@@ -305,6 +386,7 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
                                           color: AppColors.statusDanger))),
                             ])),
 
+                      _searchBar(),
                       const Padding(
                           padding: EdgeInsets.fromLTRB(
                               AppDimens.spacingMd,
@@ -331,8 +413,10 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
                                       color: AppColors.textSecondary))),
                         )
                       else
-                        ..._filtered.map((p) =>
-                            _PersonnelItem(p: p, onLong: () => _showOpts(p))),
+                        ..._filtered.map((p) => _PersonnelItem(
+                            p: p,
+                            onTap: () => _openProfile(p),
+                            onLong: () => _showOpts(p))),
                       const SizedBox(height: AppDimens.spacingLg),
                     ])),
     );
@@ -343,7 +427,9 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
 class _PersonnelItem extends StatelessWidget {
   final PersonnelInfo p;
   final VoidCallback onLong;
-  const _PersonnelItem({required this.p, required this.onLong});
+  final VoidCallback onTap;
+  const _PersonnelItem(
+      {required this.p, required this.onLong, required this.onTap});
 
   Color get _indicatorColor {
     switch (p.status) {
@@ -379,6 +465,7 @@ class _PersonnelItem extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onLongPress: onLong,
+        onTap: onTap,
         child: Padding(
             padding: const EdgeInsets.all(AppDimens.spacingMd),
             child: Row(children: [
@@ -429,3 +516,5 @@ class _PersonnelItem extends StatelessWidget {
     );
   }
 }
+
+enum _PersonnelSort { name, checkIn, status }

@@ -7,7 +7,10 @@ import '../../widgets/common_widgets.dart';
 
 /// activity_attendance_report.xml + item_attendance.xml birebir karşılığı
 class AttendanceReportScreen extends StatefulWidget {
-  const AttendanceReportScreen({super.key});
+  /// Patron başka bir personelin raporuna bakarken verilir; null ise oturumdaki personel
+  final int? personnelId;
+  final String? personName;
+  const AttendanceReportScreen({super.key, this.personnelId, this.personName});
   @override
   State<AttendanceReportScreen> createState() => _AttendanceReportScreenState();
 }
@@ -35,7 +38,7 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen>
       _error = null;
     });
     try {
-      final id = sessionManager.personnelId;
+      final id = widget.personnelId ?? sessionManager.personnelId;
       _records = _tab.index == 0
           ? await apiService.getDailyReport(id)
           : await apiService.getWeeklyReport(id);
@@ -60,7 +63,7 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen>
         leading: IconButton(
             icon: const Icon(Icons.arrow_back_ios_new, size: 20),
             onPressed: () => Navigator.pop(context)),
-        title: const Text(AppStrings.titleAttendanceReport),
+        title: Text(widget.personName ?? AppStrings.titleAttendanceReport),
         bottom: TabBar(
             controller: _tab,
             labelColor: AppColors.white,

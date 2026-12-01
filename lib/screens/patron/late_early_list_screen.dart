@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../main.dart';
+import '../../constants/api_config.dart';
 import '../../constants/app_theme.dart';
 import '../../constants/app_strings.dart';
 import '../../constants/app_constants.dart';
@@ -21,6 +23,9 @@ class _LateEarlyListScreenState extends State<LateEarlyListScreen>
   bool _loading = false;
   String? _error;
 
+  /// null: sunucunun varsayılan günü (dün)
+  DateTime? _date;
+
   @override
   void initState() {
     super.initState();
@@ -40,7 +45,10 @@ class _LateEarlyListScreenState extends State<LateEarlyListScreen>
       _error = null;
     });
     try {
-      _all = await apiService.getLateEarlyReport();
+      _all = await apiService.getLateEarlyReport(
+          date: _date == null
+              ? null
+              : DateFormat(ApiConfig.dateParamFormat).format(_date!));
     } catch (e) {
       _all = [];
       _error = apiErrorMessage(e);
@@ -53,10 +61,79 @@ class _LateEarlyListScreenState extends State<LateEarlyListScreen>
   int get _oC => _all.where((r) => r.type == OvertimeType.overtime).length;
   int get _uC => _all.where((r) => r.type == OvertimeType.undertime).length;
 
+  /// Dışa aktarma ve başlıklar için seçili günün metni
+  String get dateLabel => _date == null
+      ? AppStrings.lateEarlyDefaultDay
+      : DateFormat('dd MMMM yyyy, EEEE', 'tr_TR').format(_date!);
+
   @override
   void dispose() {
     _tab.dispose();
     super.dispose();
+  }
+
+  DateTime get _today {
+    final n = DateTime.now();
+    return DateTime(n.year, n.month, n.day);
+  }
+
+  Future<void> _pickDate() async {
+    final d = await showDatePicker(
+      context: context,
+      initialDate: _date ?? _today.subtract(const Duration(days: 1)),
+      firstDate: DateTime(_today.year - 2),
+      lastDate: _today,
+    );
+    if (d == null) return;
+    setState(() => _date = d);
+    _load();
+  }
+
+  void _shift(int days) {
+    final base = _date ?? _today.subtract(const Duration(days: 1));
+    final next = base.add(Duration(days: days));
+    if (next.isAfter(_today)) return;
+    setState(() => _date = next);
+    _load();
+  }
+
+  Widget _dateBar() {
+    final canNext = _date != null && _date!.isBefore(_today);
+    return Material(
+      color: AppColors.cardBackground,
+      child: Row(children: [
+        IconButton(
+            icon: const Icon(Icons.chevron_left),
+            tooltip: AppStrings.previousDay,
+            onPressed: () => _shift(-1)),
+        Expanded(
+          child: InkWell(
+            onTap: _pickDate,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child:
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                const Icon(Icons.calendar_month,
+                    size: 18, color: AppColors.primary),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(dateLabel,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: AppDimens.textBody,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary)),
+                ),
+              ]),
+            ),
+          ),
+        ),
+        IconButton(
+            icon: const Icon(Icons.chevron_right),
+            tooltip: AppStrings.nextDay,
+            onPressed: canNext ? () => _shift(1) : null),
+      ]),
+    );
   }
 
   @override
@@ -68,6 +145,12 @@ class _LateEarlyListScreenState extends State<LateEarlyListScreen>
             icon: const Icon(Icons.arrow_back_ios_new, size: 20),
             onPressed: () => Navigator.pop(context)),
         title: const Text(AppStrings.titleLateEarly),
+        actions: [
+          IconButton(
+              icon: const Icon(Icons.calendar_month),
+              tooltip: AppStrings.pickDate,
+              onPressed: _pickDate),
+        ],
         bottom: TabBar(
             controller: _tab,
             labelColor: AppColors.white,
@@ -78,21 +161,39 @@ class _LateEarlyListScreenState extends State<LateEarlyListScreen>
               Tab(text: '${AppStrings.tabUndertime} ($_uC)')
             ]),
       ),
-      body: _loading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppColors.primary))
-          : _error != null
-              ? ErrorState(message: _error!, onRetry: _load)
-              : _filtered.isEmpty
-                  ? EmptyState(
-                      message: _filter == OvertimeType.overtime
-                          ? AppStrings.emptyOvertime
-                          : AppStrings.emptyUndertime)
-                  : ListView.builder(
-                      padding: const EdgeInsets.all(AppDimens.spacingSm),
-                      itemCount: _filtered.length,
-                      itemBuilder: (_, i) => _LeItem(r: _filtered[i])),
+      body: Column(children: [
+        _dateBar(),
+        Expanded(
+          child: RefreshIndicator(
+            color: AppColors.primary,
+            onRefresh: _load,
+            child: _body(),
+          ),
+        ),
+      ]),
     );
+  }
+
+  Widget _body() {
+    if (_loading) {
+      return const Center(
+          child: CircularProgressIndicator(color: AppColors.primary));
+    }
+    if (_error != null) return ErrorState(message: _error!, onRetry: _load);
+    if (_filtered.isEmpty) {
+      return EmptyState(
+          message: _date != null
+              ? (_filter == OvertimeType.overtime
+                  ? AppStrings.emptyOvertimeDay
+                  : AppStrings.emptyUndertimeDay)
+              : (_filter == OvertimeType.overtime
+                  ? AppStrings.emptyOvertime
+                  : AppStrings.emptyUndertime));
+    }
+    return ListView.builder(
+        padding: const EdgeInsets.all(AppDimens.spacingSm),
+        itemCount: _filtered.length,
+        itemBuilder: (_, i) => _LeItem(r: _filtered[i]));
   }
 }
 

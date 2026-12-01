@@ -11,6 +11,8 @@ import '../module_selection_screen.dart';
 import 'approval_list_screen.dart';
 import 'personnel_detail_screen.dart';
 import 'late_early_list_screen.dart';
+import 'leave_calendar_screen.dart';
+import 'pending_requests_screen.dart';
 
 /// activity_patron_dashboard.xml birebir karşılığı
 class PatronDashboardScreen extends StatefulWidget {
@@ -206,6 +208,18 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
 
                 // ═══ KART 3: Fazla/Eksik Mesai ═══
                 _buildOvertimeCard(),
+                const SizedBox(height: AppDimens.spacingSm),
+
+                // ═══ İzin takvimi ═══
+                MenuCard(
+                  accentColor: AppColors.statusInfo,
+                  title: AppStrings.titleLeaveCalendar,
+                  subtitle: AppStrings.leaveCalendarSubtitle,
+                  onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const LeaveCalendarScreen())),
+                ),
                 const SizedBox(height: AppDimens.spacingLg),
               ]),
         )),
@@ -325,6 +339,11 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
                       fontSize: AppDimens.textSubtitle,
                       fontWeight: FontWeight.bold,
                       color: AppColors.textPrimary))),
+          TextButton(
+            onPressed: _openAllPending,
+            child: Text(AppStrings.seeAllPending(
+                _annualC + _dailyC + _hourlyC + _advanceC)),
+          ),
         ]),
         const SizedBox(height: AppDimens.spacingSm),
         GridView.count(
@@ -420,8 +439,19 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
     );
   }
 
-  void _openApproval(String type) => Navigator.push(context,
-      MaterialPageRoute(builder: (_) => ApprovalListScreen(type: type)));
+  Future<void> _openApproval(String type) async {
+    await Navigator.push(context,
+        MaterialPageRoute(builder: (_) => ApprovalListScreen(type: type)));
+    await _loadApprovals();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openAllPending() async {
+    await Navigator.push(context,
+        MaterialPageRoute(builder: (_) => const PendingRequestsScreen()));
+    await _loadApprovals();
+    if (mounted) setState(() {});
+  }
 
   void _confirmLogout() {
     showDialog(

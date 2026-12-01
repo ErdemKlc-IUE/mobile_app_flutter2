@@ -50,7 +50,7 @@ class _LeaveRequestScreenState extends State<LeaveRequestScreen>
             ]),
       ),
       body: TabBarView(
-          controller: _tab, children: const [_LeaveForm(), _LeaveHist()]),
+          controller: _tab, children: const [_LeaveForm(), LeaveHistoryList()]),
     );
   }
 }
@@ -395,13 +395,15 @@ class _LeaveFormState extends State<_LeaveForm> {
   }
 }
 
-class _LeaveHist extends StatefulWidget {
-  const _LeaveHist();
+/// İzin geçmişi listesi. [personnelId] verilirse (patron) o personelin geçmişi.
+class LeaveHistoryList extends StatefulWidget {
+  final int? personnelId;
+  const LeaveHistoryList({super.key, this.personnelId});
   @override
-  State<_LeaveHist> createState() => _LeaveHistState();
+  State<LeaveHistoryList> createState() => _LeaveHistState();
 }
 
-class _LeaveHistState extends State<_LeaveHist> {
+class _LeaveHistState extends State<LeaveHistoryList> {
   List<LeaveRequest> _items = [];
   bool _loading = true;
   String? _error;
@@ -417,7 +419,8 @@ class _LeaveHistState extends State<_LeaveHist> {
       _error = null;
     });
     try {
-      _items = await apiService.getLeaveHistory(sessionManager.personnelId);
+      _items = await apiService
+          .getLeaveHistory(widget.personnelId ?? sessionManager.personnelId);
     } catch (e) {
       _error = apiErrorMessage(e);
     }

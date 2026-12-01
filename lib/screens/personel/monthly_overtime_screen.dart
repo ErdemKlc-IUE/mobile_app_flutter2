@@ -8,7 +8,10 @@ import '../../widgets/common_widgets.dart';
 
 /// activity_monthly_overtime.xml birebir karşılığı
 class MonthlyOvertimeScreen extends StatefulWidget {
-  const MonthlyOvertimeScreen({super.key});
+  /// Patron başka bir personelin mesaisine bakarken verilir
+  final int? personnelId;
+  final String? personName;
+  const MonthlyOvertimeScreen({super.key, this.personnelId, this.personName});
   @override
   State<MonthlyOvertimeScreen> createState() => _MonthlyOvertimeScreenState();
 }
@@ -42,7 +45,7 @@ class _MonthlyOvertimeScreenState extends State<MonthlyOvertimeScreen> {
     });
     try {
       _data = await apiService.getMonthlyOvertime(
-          sessionManager.personnelId, _values[_selIdx]);
+          widget.personnelId ?? sessionManager.personnelId, _values[_selIdx]);
     } catch (e) {
       _data = null;
       _error = apiErrorMessage(e);
@@ -54,7 +57,8 @@ class _MonthlyOvertimeScreenState extends State<MonthlyOvertimeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const PdksToolbar(title: AppStrings.titleMonthlyOvertime),
+      appBar: PdksToolbar(
+          title: widget.personName ?? AppStrings.titleMonthlyOvertime),
       body: SingleChildScrollView(
           padding: const EdgeInsets.all(AppDimens.spacingMd),
           child: Column(children: [

@@ -6,6 +6,7 @@ import '../../constants/app_constants.dart';
 import '../../models/leave_request.dart';
 import '../../models/advance_request.dart';
 import '../../models/approval_request.dart';
+import '../../widgets/approval_dialog.dart';
 import '../../widgets/common_widgets.dart';
 
 /// activity_approval_list.xml + item_leave_approval.xml + item_advance_approval.xml
@@ -75,10 +76,10 @@ class _ApprovalListScreenState extends State<ApprovalListScreen>
     if (mounted) setState(() => _loading = false);
   }
 
-  Future<void> _doApproval(
-      String id, String reqType, String action, int idx) async {
-    final req =
-        ApprovalRequest(requestId: id, requestType: reqType, action: action);
+  Future<void> _doApproval(String id, String reqType, String action, int idx,
+      {String? note}) async {
+    final req = ApprovalRequest(
+        requestId: id, requestType: reqType, action: action, note: note);
     try {
       final resp = action == ApprovalAction.approve
           ? await apiService.approveRequest(req)
@@ -97,34 +98,14 @@ class _ApprovalListScreenState extends State<ApprovalListScreen>
     }
   }
 
-  void _confirm(String id, String reqType, String action, int idx) {
-    final isA = action == ApprovalAction.approve;
-    final isAdv = widget.type == LeaveType.advance;
-    showDialog(
-        context: context,
-        builder: (_) => AlertDialog(
-              title: Text(isA
-                  ? AppStrings.confirmApproveTitle
-                  : AppStrings.confirmRejectTitle),
-              content: Text(isA
-                  ? (isAdv
-                      ? AppStrings.confirmApproveAdvance
-                      : AppStrings.confirmApproveLeave)
-                  : (isAdv
-                      ? AppStrings.confirmRejectAdvance
-                      : AppStrings.confirmRejectLeave)),
-              actions: [
-                TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text(AppStrings.btnCancel)),
-                TextButton(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      _doApproval(id, reqType, action, idx);
-                    },
-                    child: const Text(AppStrings.btnYes)),
-              ],
-            ));
+  Future<void> _confirm(
+      String id, String reqType, String action, int idx) async {
+    final note = await showApprovalDialog(context,
+        approve: action == ApprovalAction.approve,
+        isAdvance: widget.type == LeaveType.advance);
+    if (note == null || !mounted) return;
+    await _doApproval(id, reqType, action, idx,
+        note: note.isEmpty ? null : note);
   }
 
   void _msg(String m) =>
@@ -178,13 +159,13 @@ class _ApprovalListScreenState extends State<ApprovalListScreen>
                             final it = _items[i];
                             final show = _status == RequestStatus.pending;
                             if (it is AdvanceRequest) {
-                              return _AdvApprovalItem(
+                              return AdvanceApprovalItem(
                                   it: it,
                                   idx: i,
                                   show: show,
                                   onAction: _confirm);
                             }
-                            return _LeaveApprovalItem(
+                            return LeaveApprovalItem(
                                 it: it as LeaveRequest,
                                 idx: i,
                                 show: show,
@@ -195,13 +176,14 @@ class _ApprovalListScreenState extends State<ApprovalListScreen>
 }
 
 /// item_leave_approval.xml karşılığı
-class _LeaveApprovalItem extends StatelessWidget {
+class LeaveApprovalItem extends StatelessWidget {
   final LeaveRequest it;
   final int idx;
   final bool show;
   final void Function(String, String, String, int) onAction;
-  const _LeaveApprovalItem(
-      {required this.it,
+  const LeaveApprovalItem(
+      {super.key,
+      required this.it,
       required this.idx,
       required this.show,
       required this.onAction});
@@ -332,13 +314,14 @@ class _LeaveApprovalItem extends StatelessWidget {
 }
 
 /// item_advance_approval.xml karşılığı
-class _AdvApprovalItem extends StatelessWidget {
+class AdvanceApprovalItem extends StatelessWidget {
   final AdvanceRequest it;
   final int idx;
   final bool show;
   final void Function(String, String, String, int) onAction;
-  const _AdvApprovalItem(
-      {required this.it,
+  const AdvanceApprovalItem(
+      {super.key,
+      required this.it,
       required this.idx,
       required this.show,
       required this.onAction});
