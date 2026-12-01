@@ -170,7 +170,7 @@ class _LeaveCalendarScreenState extends State<LeaveCalendarScreen> {
                                     Text(
                                         '${r.leaveTypeDisplay} • ${r.startDate ?? ''}'
                                         '${r.endDate != null && r.endDate != r.startDate ? ' — ${r.endDate}' : ''}'
-                                        '${(r.startTime ?? '').isNotEmpty ? ' ${r.startTime}-${r.endTime ?? ''}' : ''}',
+                                        '${r.leaveType == LeaveType.hourly && (r.startTime ?? '').isNotEmpty ? ' ${r.startTime}-${r.endTime ?? ''}' : ''}',
                                         style: TextStyle(
                                             fontSize: AppDimens.textCaption,
                                             color: AppColors.textSecondary)),

@@ -6,6 +6,9 @@ class ApiConfig {
   /// bekliyorsa yalnızca burası değiştirilir.
   static const String dateParamFormat = 'yyyy-MM-dd';
 
+  /// Varsayılan biçimle kayıt dönmezse denenecek diğer biçimler
+  static const List<String> dateParamFallbacks = ['dd.MM.yyyy'];
+
   // AUTH
   static const String login = 'login';
   static const String resetDevice = 'auth/reset-device';

@@ -30,11 +30,13 @@ Not: plandaki `DetectionSpeed.noDuplicates` yerine okuma kilidi kullanıldı; no
 
 ## Sizin yapmanız gerekenler
 
-1. API testleri (kod buna göre ayarlanabilir):
-   - A1: Giriş/çıkış yanıtındaki `action` değerleri. `CheckInOutResponse.directionOf` yaygın yazımları tanıyor (in/out, giris/cikis, check_in/check_out). Tanınmazsa pop-up "Kaydınız alındı" der.
-   - A2: Geç/erken raporu `date` biçimi. Şu an `yyyy-MM-dd`; farklıysa `ApiConfig.dateParamFormat` değiştirilir.
-   - A3: Patron token'ıyla başka personelin raporları açılıyor mu (Personel Bilgi Kartı → kişiye dokun).
-   - A4: Personelin izin geçmişinde `remaining_days` dolu mu (dolu değilse kalan izin kartı gizli kalır).
+1. API kontrolleri (2 Aralık 2026, `tool/api_probe.dart`, test hesabı ercank):
+   - A1 (giriş/çıkış `action` değerleri): bilinmiyor; gerçek bir giriş/çıkış gerekiyor. Telefonda test hesabıyla ilk QR okutmada pop-up "Kaydınız alındı" derse değer tanınmamıştır, sunucu yanıtı iletilmeli.
+   - A2 (geç/erken `date` biçimi): her iki biçim de HTTP 200 döndü ama test şirketinde son 14 günde kayıt yok. Uygulama önce `yyyy-MM-dd`, boş dönerse `dd.MM.yyyy` deniyor; kayıt dönen biçimi cihazda saklayıp sonra yalnızca onu kullanıyor.
+   - A3 (patron token'ıyla başka personelin raporları): erişim var (HTTP 200).
+   - A4 (`remaining_days`): alan var ama yıllık izinlerde 0 geliyor, hesaplanmıyor olabilir. Personel ekranında değer 0 ise kalan izin kartı gizleniyor.
+   - Sunucu tarih biçimi `dd.MM.yyyy` (izin tarihleri, talep tarihi); yıllık izinlerde de 07:00–17:00 saat geliyor (takvimde saat yalnızca saatlik izinde gösteriliyor).
+   - Probe giriş isteği "API_PROBE_PC" cihaz kimliği gönderdi; test hesabı telefonda "Cihaz Kısıtlaması" verirse patron panelinden cihaz kaydı sıfırlanmalı.
 2. Crashlytics: Firebase konsolunda proje oluşturup `android/app/google-services.json` ve `ios/Runner/GoogleService-Info.plist` (Xcode'da Runner hedefine ekleyerek) koyun. Dosyalar yokken Crashlytics kapalıdır, uygulama normal çalışır.
 3. iOS: Mac'te `cd ios && pod install` ve derleme. Minimum iOS 15.0'a çıktı (Firebase şartı). iOS'ta arka plan talep kontrolü yok; talepler uygulama açılınca kontrol edilir. Ana ekran widget'ı ve uygulama içi güncelleme yalnızca Android.
 4. Play Console: Veri Güvenliği formuna Crashlytics (çökme kayıtları) ve uygulama içi önbellek eklenmeli; bildirim izni yeni. Gizlilik politikası (`privacy_policy.html`) buna göre güncellenmeli.

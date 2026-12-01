@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import '../constants/api_config.dart';
@@ -244,11 +246,35 @@ class ApiService {
     return ApiResponse.fromJson(_readMap(resp.data));
   }
 
-  Future<List<LateEarlyRecord>> getLateEarlyReport({String? date}) async {
-    final resp = await _get(ApiConfig.lateEarlyReport,
-        queryParameters: _query({'date': date}));
-    return _readList(resp.data).map(LateEarlyRecord.fromJson).toList();
+  /// Geç/erken raporu. [date] verilmezse sunucunun varsayılan günü (dün).
+  ///
+  /// Sunucunun beklediği tarih biçimi belgelenmediği için iki biçim denenir:
+  /// önce bilinen/varsayılan biçim, sonuç boşsa diğeri. Kayıt dönen biçim
+  /// cihazda saklanır ve sonraki isteklerde yalnızca o kullanılır.
+  Future<List<LateEarlyRecord>> getLateEarlyReport({DateTime? date}) async {
+    if (date == null) {
+      final resp = await _get(ApiConfig.lateEarlyReport);
+      return _readList(resp.data).map(LateEarlyRecord.fromJson).toList();
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final learned = prefs.getString(_kLateEarlyDateFormat);
+    final formats = learned != null
+        ? [learned]
+        : [ApiConfig.dateParamFormat, ...ApiConfig.dateParamFallbacks];
+    List<LateEarlyRecord> last = [];
+    for (final f in formats) {
+      final resp = await _get(ApiConfig.lateEarlyReport,
+          queryParameters: {'date': DateFormat(f).format(date)});
+      last = _readList(resp.data).map(LateEarlyRecord.fromJson).toList();
+      if (last.isNotEmpty) {
+        if (learned == null) await prefs.setString(_kLateEarlyDateFormat, f);
+        return last;
+      }
+    }
+    return last;
   }
+
+  static const _kLateEarlyDateFormat = 'api_late_early_date_format';
 
   Future<ApiResponse> calculateDailyAttendance(
       {DateTime? startDate, DateTime? endDate, int? personnelId}) async {

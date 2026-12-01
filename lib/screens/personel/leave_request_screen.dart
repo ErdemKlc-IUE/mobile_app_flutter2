@@ -88,6 +88,8 @@ class _LeaveFormState extends State<_LeaveForm> {
       final annual =
           withValue.where((e) => e.leaveType == LeaveType.annual).firstOrNull;
       final v = (annual ?? withValue.firstOrNull)?.remainingDaysRaw;
+      // Sunucu bu alanı hesaplamadığında 0 gönderiyor; yanlış "0 gün" göstermemek için gizle
+      if (v == null || v <= 0) return;
       if (mounted) setState(() => _remaining = v);
     } catch (_) {}
   }

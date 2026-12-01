@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../main.dart';
-import '../../constants/api_config.dart';
 import '../../constants/app_theme.dart';
 import '../../constants/app_strings.dart';
 import '../../constants/app_constants.dart';
@@ -46,10 +45,7 @@ class _LateEarlyListScreenState extends State<LateEarlyListScreen>
       _error = null;
     });
     try {
-      _all = await apiService.getLateEarlyReport(
-          date: _date == null
-              ? null
-              : DateFormat(ApiConfig.dateParamFormat).format(_date!));
+      _all = await apiService.getLateEarlyReport(date: _date);
     } catch (e) {
       _all = [];
       _error = apiErrorMessage(e);

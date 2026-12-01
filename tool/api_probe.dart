@@ -75,13 +75,17 @@ dynamic sanitize(dynamic v, [String? key]) {
 }
 
 Future<Response?> call(String label, String method, String path,
-    {Map<String, dynamic>? query, Object? body, String? token}) async {
+    {Map<String, dynamic>? query,
+    Object? body,
+    String? token,
+    bool record = true}) async {
   final opts = Options(method: method, headers: {
     if (token != null) 'Authorization': 'Bearer $token',
   });
   try {
     final r = await dio.request(path,
         queryParameters: query, data: body, options: opts);
+    if (!record) return r;
     (result['istekler'] as List).add({
       'etiket': label,
       'istek': '$method $path',
@@ -128,6 +132,12 @@ Future<(String?, int?)> login(
     return (null, null);
   }
   return (token, pid);
+}
+
+int _len(Response? r) {
+  final d = r?.data;
+  final l = d is Map ? d['data'] : d;
+  return l is List ? l.length : 0;
 }
 
 String ymd(DateTime d) =>
@@ -202,6 +212,59 @@ Future<void> main() async {
       await call('A3_patron_izin_gecmisi', 'GET', 'personel/leave-history',
           query: {'personnel_id': otherId}, token: bToken);
     }
+    // ── B1: Son 14 günde dolu bir geç/erken günü bul, iki tarih biçimini karşılaştır ──
+    stdout.writeln('  Dolu geç/erken günü aranıyor…');
+    for (var i = 1; i <= 14; i++) {
+      final d = DateTime.now().subtract(Duration(days: i));
+      final a = await call('', 'GET', 'patron/late-early-report',
+          query: {'date': ymd(d)}, token: bToken, record: false);
+      final la = _len(a);
+      if (la > 0) {
+        final b = await call('', 'GET', 'patron/late-early-report',
+            query: {'date': dmy(d)}, token: bToken, record: false);
+        (result['istekler'] as List).add({
+          'etiket': 'B1_gec_erken_dolu_gun',
+          'gun': ymd(d),
+          'kayit_sayisi_yyyy-MM-dd': la,
+          'kayit_sayisi_dd.MM.yyyy': _len(b),
+          'ornek_yyyy-MM-dd': sanitize(a?.data),
+        });
+        stdout
+            .writeln('  B1 → ${ymd(d)}: yyyy-MM-dd=$la, dd.MM.yyyy=${_len(b)}');
+        break;
+      }
+      if (i == 14) stdout.writeln('  B1 → son 14 günde kayıt yok');
+    }
+
+    // ── B2: Kaydı olan bir personelin haftalık/günlük raporu (tarih/saat biçimi) ──
+    stdout.writeln('  Kaydı olan personel aranıyor…');
+    if (items is List) {
+      var tried = 0;
+      var found = false;
+      for (final it in items) {
+        if (tried >= 20) break;
+        tried++;
+        final id = int.tryParse('${(it as Map)['id']}');
+        if (id == null) continue;
+        final w = await call('', 'GET', 'personel/weekly-report',
+            query: {'personnel_id': id}, token: bToken, record: false);
+        if (_len(w) > 0) {
+          final dRep = await call('', 'GET', 'personel/daily-report',
+              query: {'personnel_id': id}, token: bToken, record: false);
+          (result['istekler'] as List).add({
+            'etiket': 'B2_dolu_rapor',
+            'haftalik': sanitize(w?.data),
+            'gunluk': sanitize(dRep?.data),
+          });
+          stdout.writeln(
+              '  B2 → bulundu (haftalık ${_len(w)}, günlük ${_len(dRep)} kayıt)');
+          found = true;
+          break;
+        }
+      }
+      if (!found) stdout.writeln('  B2 → ilk $tried personelde kayıt yok');
+    }
+
     await call(
         'patron_bekleyen_izinler', 'GET', 'patron/pending-leave-requests',
         query: {'status': 'pending'}, token: bToken);
