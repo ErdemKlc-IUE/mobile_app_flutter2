@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,9 +10,19 @@ import 'screens/module_selection_screen.dart';
 import 'screens/personel/personel_dashboard_screen.dart';
 import 'screens/patron/patron_dashboard_screen.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'services/check_in_guard.dart';
+import 'services/crash_reporter.dart';
+
+export 'services/api_service.dart' show apiErrorMessage, isOfflineError;
 
 late SessionManager sessionManager;
 late ApiService apiService;
+late CheckInGuard checkInGuard;
+
+/// pubspec.yaml'daki sürüm (ör. "1.1.0")
+String appVersion = '';
 
 /// Uygulama genelinde navigator erişimi (401 yönlendirmesi için)
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -21,54 +30,50 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // ══════ Global Hata Yakalayıcı ══════
-  // Flutter framework hataları (widget build, layout vs.)
-  FlutterError.onError = (details) {
-    FlutterError.presentError(details);
-    debugPrint('FlutterError: ${details.exceptionAsString()}');
+  // Firebase Crashlytics + global hata yakalayıcılar (yapılandırma yoksa pasif)
+  await CrashReporter.init();
+
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  await initializeDateFormatting('tr_TR', null);
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: AppColors.primaryDark,
+    systemNavigationBarColor: AppColors.white,
+    systemNavigationBarIconBrightness: Brightness.dark,
+  ));
+
+  try {
+    appVersion = (await PackageInfo.fromPlatform()).version;
+  } catch (_) {}
+
+  sessionManager = SessionManager();
+  await sessionManager.init();
+  apiService = ApiService(sessionManager);
+  checkInGuard = CheckInGuard(await SharedPreferences.getInstance());
+
+  // 401 oturum süresi dolduğunda login ekranına yönlendir
+  apiService.onSessionExpired = () {
+    final ctx = navigatorKey.currentContext;
+    if (ctx != null) {
+      if (sessionManager.isPatron) {
+        sessionManager.logoutPatron();
+      } else {
+        checkInGuard.clear(sessionManager.personnelId);
+        sessionManager.logoutPersonel();
+      }
+      navigatorKey.currentState?.pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const ModuleSelectionScreen()),
+        (_) => false,
+      );
+      ScaffoldMessenger.of(ctx).showSnackBar(
+        const SnackBar(
+          content: Text(AppStrings.errorSessionExpired),
+          backgroundColor: AppColors.statusDanger,
+        ),
+      );
+    }
   };
 
-  // Async hataları (Future, Timer vs.)
-  runZonedGuarded(() async {
-    await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-    await initializeDateFormatting('tr_TR', null);
-    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-      statusBarColor: AppColors.primaryDark,
-      systemNavigationBarColor: AppColors.white,
-      systemNavigationBarIconBrightness: Brightness.dark,
-    ));
-
-    sessionManager = SessionManager();
-    await sessionManager.init();
-    apiService = ApiService(sessionManager);
-
-    // 401 oturum süresi dolduğunda login ekranına yönlendir
-    apiService.onSessionExpired = () {
-      final ctx = navigatorKey.currentContext;
-      if (ctx != null) {
-        if (sessionManager.isPatron) {
-          sessionManager.logoutPatron();
-        } else {
-          sessionManager.logoutPersonel();
-        }
-        navigatorKey.currentState?.pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const ModuleSelectionScreen()),
-          (_) => false,
-        );
-        ScaffoldMessenger.of(ctx).showSnackBar(
-          const SnackBar(
-            content: Text(AppStrings.errorSessionExpired),
-            backgroundColor: AppColors.statusDanger,
-          ),
-        );
-      }
-    };
-
-    runApp(const OnlinePDKSApp());
-  }, (error, stackTrace) {
-    debugPrint('Yakalanmamış hata: $error');
-    debugPrint('Stack trace: $stackTrace');
-  });
+  runApp(const OnlinePDKSApp());
 }
 
 class OnlinePDKSApp extends StatelessWidget {

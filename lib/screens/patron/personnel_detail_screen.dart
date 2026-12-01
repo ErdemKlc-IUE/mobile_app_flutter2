@@ -27,6 +27,7 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
   String? _statusF;
   bool _insideOnly = false;
   bool _loading = false;
+  String? _error;
 
   @override
   void initState() {
@@ -36,7 +37,10 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
   }
 
   Future<void> _loadAll() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     await Future.wait([_loadDepts(), _loadList(), _loadSum()]);
     if (mounted) setState(() => _loading = false);
   }
@@ -51,7 +55,9 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
     try {
       _all = await apiService.getPersonnelList();
       _filter();
-    } catch (_) {}
+    } catch (e) {
+      _error = apiErrorMessage(e);
+    }
   }
 
   Future<void> _loadSum() async {
@@ -144,7 +150,12 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
                                   ? AppStrings.deviceResetSuccess(p.name)
                                   : AppStrings.deviceResetFailed)));
                         }
-                      } catch (_) {}
+                      } catch (e) {
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(apiErrorMessage(e))));
+                        }
+                      }
                     }),
               ],
             ));
@@ -161,163 +172,169 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
           child: _loading
               ? const Center(
                   child: CircularProgressIndicator(color: AppColors.primary))
-              : ListView(children: [
-                  // Departman filtre
-                  Container(
-                      color: AppColors.white,
-                      padding: const EdgeInsets.all(AppDimens.spacingMd),
-                      child: Row(children: [
-                        const Text('Departman: ',
-                            style: TextStyle(
-                                fontSize: AppDimens.textBody,
-                                color: AppColors.textSecondary)),
-                        Expanded(
-                            child: Container(
-                                height: 40,
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: AppDimens.spacingSm),
-                                decoration: BoxDecoration(
-                                    color: const Color(0xFFF5F5F5),
-                                    borderRadius: BorderRadius.circular(
-                                        AppDimens.buttonRadius),
-                                    border:
-                                        Border.all(color: AppColors.divider)),
-                                child: DropdownButtonHideUnderline(
-                                    child: DropdownButton<int?>(
-                                  isExpanded: true,
-                                  value: _deptId,
-                                  hint: const Text(AppStrings.allDepartments),
-                                  items: [
-                                    const DropdownMenuItem<int?>(
-                                        value: null,
-                                        child: Text(AppStrings.allDepartments)),
-                                    ..._depts.map((d) => DropdownMenuItem<int?>(
-                                        value: d.id, child: Text(d.name)))
-                                  ],
-                                  onChanged: (v) {
-                                    _deptId = v;
-                                    _statusF = null;
-                                    _filter();
-                                    _loadSum().then((_) => setState(() {}));
-                                  },
-                                )))),
-                      ])),
+              : _error != null && _all.isEmpty
+                  ? ErrorState(message: _error!, onRetry: _loadAll)
+                  : ListView(children: [
+                      // Departman filtre
+                      Container(
+                          color: AppColors.white,
+                          padding: const EdgeInsets.all(AppDimens.spacingMd),
+                          child: Row(children: [
+                            const Text('Departman: ',
+                                style: TextStyle(
+                                    fontSize: AppDimens.textBody,
+                                    color: AppColors.textSecondary)),
+                            Expanded(
+                                child: Container(
+                                    height: 40,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: AppDimens.spacingSm),
+                                    decoration: BoxDecoration(
+                                        color: const Color(0xFFF5F5F5),
+                                        borderRadius: BorderRadius.circular(
+                                            AppDimens.buttonRadius),
+                                        border: Border.all(
+                                            color: AppColors.divider)),
+                                    child: DropdownButtonHideUnderline(
+                                        child: DropdownButton<int?>(
+                                      isExpanded: true,
+                                      value: _deptId,
+                                      hint:
+                                          const Text(AppStrings.allDepartments),
+                                      items: [
+                                        const DropdownMenuItem<int?>(
+                                            value: null,
+                                            child: Text(
+                                                AppStrings.allDepartments)),
+                                        ..._depts.map((d) =>
+                                            DropdownMenuItem<int?>(
+                                                value: d.id,
+                                                child: Text(d.name)))
+                                      ],
+                                      onChanged: (v) {
+                                        _deptId = v;
+                                        _statusF = null;
+                                        _filter();
+                                        _loadSum().then((_) => setState(() {}));
+                                      },
+                                    )))),
+                          ])),
 
-                  // Özet grid — tıklanabilir
-                  Padding(
-                      padding: const EdgeInsets.all(AppDimens.spacingMd),
-                      child: PdksCard(
-                        padding: const EdgeInsets.all(AppDimens.spacingSm),
-                        child: GridView.count(
-                            crossAxisCount: 3,
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            mainAxisSpacing: 8,
-                            crossAxisSpacing: 8,
-                            childAspectRatio: 1.0,
-                            children: [
-                              SummaryBox(
-                                  label: 'Mevcut',
-                                  value: '${_sum.totalCount}',
-                                  valueColor: AppColors.statusInfo,
-                                  onTap: _clearFilters),
-                              SummaryBox(
-                                  label: 'Aktif Çalışan',
-                                  value: '${_sum.activeCount}',
-                                  valueColor: AppColors.statusSuccess,
-                                  onTap: () =>
-                                      _onStatusTap(PersonnelStatus.active)),
-                              SummaryBox(
-                                  label: 'İzinli',
-                                  value: '${_sum.onLeaveCount}',
-                                  valueColor: AppColors.accent,
-                                  onTap: () =>
-                                      _onStatusTap(PersonnelStatus.onLeave)),
-                              SummaryBox(
-                                  label: 'Devamsız',
-                                  value: '${_sum.absentCount}',
-                                  valueColor: AppColors.statusDanger,
-                                  onTap: () =>
-                                      _onStatusTap(PersonnelStatus.absent)),
-                              SummaryBox(
-                                  label: 'Geç Kalan',
-                                  value: '${_sum.lateCount}',
-                                  valueColor: AppColors.statusWarning,
-                                  onTap: () =>
-                                      _onStatusTap(PersonnelStatus.late)),
-                              SummaryBox(
-                                  label: 'Erken Çıkan',
-                                  value: '${_sum.earlyLeaveCount}',
-                                  valueColor: AppColors.statusEarly,
-                                  onTap: () =>
-                                      _onStatusTap(PersonnelStatus.early)),
-                            ]),
-                      )),
+                      // Özet grid — tıklanabilir
+                      Padding(
+                          padding: const EdgeInsets.all(AppDimens.spacingMd),
+                          child: PdksCard(
+                            padding: const EdgeInsets.all(AppDimens.spacingSm),
+                            child: GridView.count(
+                                crossAxisCount: 3,
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                mainAxisSpacing: 8,
+                                crossAxisSpacing: 8,
+                                childAspectRatio: 1.0,
+                                children: [
+                                  SummaryBox(
+                                      label: 'Mevcut',
+                                      value: '${_sum.totalCount}',
+                                      valueColor: AppColors.statusInfo,
+                                      onTap: _clearFilters),
+                                  SummaryBox(
+                                      label: 'Aktif Çalışan',
+                                      value: '${_sum.activeCount}',
+                                      valueColor: AppColors.statusSuccess,
+                                      onTap: () =>
+                                          _onStatusTap(PersonnelStatus.active)),
+                                  SummaryBox(
+                                      label: 'İzinli',
+                                      value: '${_sum.onLeaveCount}',
+                                      valueColor: AppColors.accent,
+                                      onTap: () => _onStatusTap(
+                                          PersonnelStatus.onLeave)),
+                                  SummaryBox(
+                                      label: 'Devamsız',
+                                      value: '${_sum.absentCount}',
+                                      valueColor: AppColors.statusDanger,
+                                      onTap: () =>
+                                          _onStatusTap(PersonnelStatus.absent)),
+                                  SummaryBox(
+                                      label: 'Geç Kalan',
+                                      value: '${_sum.lateCount}',
+                                      valueColor: AppColors.statusWarning,
+                                      onTap: () =>
+                                          _onStatusTap(PersonnelStatus.late)),
+                                  SummaryBox(
+                                      label: 'Erken Çıkan',
+                                      value: '${_sum.earlyLeaveCount}',
+                                      valueColor: AppColors.statusEarly,
+                                      onTap: () =>
+                                          _onStatusTap(PersonnelStatus.early)),
+                                ]),
+                          )),
 
-                  // ═══ Şu an içeride — seçilebilir filtre kutusu ═══
-                  // Tek başına seçilirse içerideki herkesi gösterir; bir durum filtresi
-                  // (ör. Aktif Çalışan) açıkken seçilirse o durumdakilerin içeride olanlarını gösterir.
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(AppDimens.spacingMd, 0,
-                        AppDimens.spacingMd, AppDimens.spacingSm),
-                    child: InsideCountBar(
-                        count: _sum.insideCount,
-                        selected: _insideOnly,
-                        onTap: _toggleInsideOnly),
-                  ),
+                      // ═══ Şu an içeride — seçilebilir filtre kutusu ═══
+                      // Tek başına seçilirse içerideki herkesi gösterir; bir durum filtresi
+                      // (ör. Aktif Çalışan) açıkken seçilirse o durumdakilerin içeride olanlarını gösterir.
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(AppDimens.spacingMd,
+                            0, AppDimens.spacingMd, AppDimens.spacingSm),
+                        child: InsideCountBar(
+                            count: _sum.insideCount,
+                            selected: _insideOnly,
+                            onTap: _toggleInsideOnly),
+                      ),
 
-                  // Filtre göstergesi
-                  if (_statusF != null || _insideOnly)
-                    Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: AppDimens.spacingMd),
-                        child: Row(children: [
-                          Expanded(
+                      // Filtre göstergesi
+                      if (_statusF != null || _insideOnly)
+                        Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: AppDimens.spacingMd),
+                            child: Row(children: [
+                              Expanded(
+                                  child: Text(
+                                      'Filtre: $_filterLabel  (${_filtered.length})',
+                                      style: const TextStyle(
+                                          fontSize: AppDimens.textCaption,
+                                          fontWeight: FontWeight.bold,
+                                          color: AppColors.primary))),
+                              GestureDetector(
+                                  onTap: _clearFilters,
+                                  child: const Text('✕ Temizle',
+                                      style: TextStyle(
+                                          fontSize: AppDimens.textCaption,
+                                          fontWeight: FontWeight.bold,
+                                          color: AppColors.statusDanger))),
+                            ])),
+
+                      const Padding(
+                          padding: EdgeInsets.fromLTRB(
+                              AppDimens.spacingMd,
+                              AppDimens.spacingSm,
+                              AppDimens.spacingMd,
+                              AppDimens.spacingSm),
+                          child: Text('Personel Listesi',
+                              style: TextStyle(
+                                  fontSize: AppDimens.textSubtitle,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textPrimary))),
+
+                      // Liste
+                      if (_filtered.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.all(AppDimens.spacingLg),
+                          child: Center(
                               child: Text(
-                                  'Filtre: $_filterLabel  (${_filtered.length})',
+                                  _insideOnly
+                                      ? AppStrings.emptyInsideList
+                                      : 'Kayıt bulunamadı',
                                   style: const TextStyle(
-                                      fontSize: AppDimens.textCaption,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.primary))),
-                          GestureDetector(
-                              onTap: _clearFilters,
-                              child: const Text('✕ Temizle',
-                                  style: TextStyle(
-                                      fontSize: AppDimens.textCaption,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.statusDanger))),
-                        ])),
-
-                  const Padding(
-                      padding: EdgeInsets.fromLTRB(
-                          AppDimens.spacingMd,
-                          AppDimens.spacingSm,
-                          AppDimens.spacingMd,
-                          AppDimens.spacingSm),
-                      child: Text('Personel Listesi',
-                          style: TextStyle(
-                              fontSize: AppDimens.textSubtitle,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary))),
-
-                  // Liste
-                  if (_filtered.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(AppDimens.spacingLg),
-                      child: Center(
-                          child: Text(
-                              _insideOnly
-                                  ? AppStrings.emptyInsideList
-                                  : 'Kayıt bulunamadı',
-                              style: const TextStyle(
-                                  fontSize: AppDimens.textBody,
-                                  color: AppColors.textSecondary))),
-                    )
-                  else
-                    ..._filtered.map((p) =>
-                        _PersonnelItem(p: p, onLong: () => _showOpts(p))),
-                  const SizedBox(height: AppDimens.spacingLg),
-                ])),
+                                      fontSize: AppDimens.textBody,
+                                      color: AppColors.textSecondary))),
+                        )
+                      else
+                        ..._filtered.map((p) =>
+                            _PersonnelItem(p: p, onLong: () => _showOpts(p))),
+                      const SizedBox(height: AppDimens.spacingLg),
+                    ])),
     );
   }
 }

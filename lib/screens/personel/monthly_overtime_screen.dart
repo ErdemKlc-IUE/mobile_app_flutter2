@@ -16,6 +16,7 @@ class MonthlyOvertimeScreen extends StatefulWidget {
 class _MonthlyOvertimeScreenState extends State<MonthlyOvertimeScreen> {
   MonthlyOvertime? _data;
   bool _loading = false;
+  String? _error;
   late List<String> _labels, _values;
   int _selIdx = 0;
 
@@ -35,11 +36,17 @@ class _MonthlyOvertimeScreenState extends State<MonthlyOvertimeScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       _data = await apiService.getMonthlyOvertime(
           sessionManager.personnelId, _values[_selIdx]);
-    } catch (_) {}
+    } catch (e) {
+      _data = null;
+      _error = apiErrorMessage(e);
+    }
     if (mounted) setState(() => _loading = false);
   }
 
@@ -77,6 +84,8 @@ class _MonthlyOvertimeScreenState extends State<MonthlyOvertimeScreen> {
 
             if (_loading)
               const CircularProgressIndicator(color: AppColors.primary)
+            else if (_error != null)
+              InlineError(message: _error!, onRetry: _load)
             else if (_data != null)
               PdksCard(
                   child: Column(

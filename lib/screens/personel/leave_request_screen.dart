@@ -404,6 +404,7 @@ class _LeaveHist extends StatefulWidget {
 class _LeaveHistState extends State<_LeaveHist> {
   List<LeaveRequest> _items = [];
   bool _loading = true;
+  String? _error;
   @override
   void initState() {
     super.initState();
@@ -411,10 +412,15 @@ class _LeaveHistState extends State<_LeaveHist> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       _items = await apiService.getLeaveHistory(sessionManager.personnelId);
-    } catch (_) {}
+    } catch (e) {
+      _error = apiErrorMessage(e);
+    }
     if (mounted) setState(() => _loading = false);
   }
 
@@ -424,6 +430,7 @@ class _LeaveHistState extends State<_LeaveHist> {
       return const Center(
           child: CircularProgressIndicator(color: AppColors.primary));
     }
+    if (_error != null) return ErrorState(message: _error!, onRetry: _load);
     if (_items.isEmpty) {
       return const EmptyState(message: 'Henüz izin talebi bulunmuyor');
     }

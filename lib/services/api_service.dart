@@ -30,6 +30,23 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// Herhangi bir hatadan ekranda gösterilecek Türkçe mesaj üretir.
+String apiErrorMessage(Object e) {
+  if (e is ApiException) return e.message;
+  if (e is DioException) {
+    final err = e.error;
+    if (err is String && err.isNotEmpty) return err;
+    final data = e.response?.data;
+    if (data is Map && data['message'] is String) return data['message'];
+    return AppStrings.errorLoadFailed;
+  }
+  return AppStrings.errorGeneric;
+}
+
+/// Hata, internet olmadığı için isteğin hiç gönderilmemesinden mi kaynaklanıyor?
+bool isOfflineError(Object e) =>
+    e is DioException && e.requestOptions.extra['offline'] == true;
+
 class ApiService {
   late Dio _dio;
   final SessionManager _session;
@@ -54,6 +71,7 @@ class ApiService {
         // İnternet bağlantısı kontrolü
         final connectivity = await Connectivity().checkConnectivity();
         if (connectivity.contains(ConnectivityResult.none)) {
+          options.extra['offline'] = true;
           return handler.reject(
             DioException(
               requestOptions: options,
@@ -82,7 +100,9 @@ class ApiService {
           requestOptions: error.requestOptions,
           response: error.response,
           type: error.type,
-          error: _friendlyErrorMessage(error),
+          error: error.requestOptions.extra['offline'] == true
+              ? AppStrings.errorNoInternetLong
+              : _friendlyErrorMessage(error),
         );
         return handler.next(friendlyError);
       },

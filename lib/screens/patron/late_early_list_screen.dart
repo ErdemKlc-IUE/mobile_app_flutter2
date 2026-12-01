@@ -19,6 +19,7 @@ class _LateEarlyListScreenState extends State<LateEarlyListScreen>
   List<LateEarlyRecord> _all = [];
   String _filter = OvertimeType.overtime;
   bool _loading = false;
+  String? _error;
 
   @override
   void initState() {
@@ -34,10 +35,16 @@ class _LateEarlyListScreenState extends State<LateEarlyListScreen>
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       _all = await apiService.getLateEarlyReport();
-    } catch (_) {}
+    } catch (e) {
+      _all = [];
+      _error = apiErrorMessage(e);
+    }
     if (mounted) setState(() => _loading = false);
   }
 
@@ -74,15 +81,17 @@ class _LateEarlyListScreenState extends State<LateEarlyListScreen>
       body: _loading
           ? const Center(
               child: CircularProgressIndicator(color: AppColors.primary))
-          : _filtered.isEmpty
-              ? EmptyState(
-                  message: _filter == OvertimeType.overtime
-                      ? AppStrings.emptyOvertime
-                      : AppStrings.emptyUndertime)
-              : ListView.builder(
-                  padding: const EdgeInsets.all(AppDimens.spacingSm),
-                  itemCount: _filtered.length,
-                  itemBuilder: (_, i) => _LeItem(r: _filtered[i])),
+          : _error != null
+              ? ErrorState(message: _error!, onRetry: _load)
+              : _filtered.isEmpty
+                  ? EmptyState(
+                      message: _filter == OvertimeType.overtime
+                          ? AppStrings.emptyOvertime
+                          : AppStrings.emptyUndertime)
+                  : ListView.builder(
+                      padding: const EdgeInsets.all(AppDimens.spacingSm),
+                      itemCount: _filtered.length,
+                      itemBuilder: (_, i) => _LeItem(r: _filtered[i])),
     );
   }
 }

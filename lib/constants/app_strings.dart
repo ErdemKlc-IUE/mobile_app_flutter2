@@ -4,6 +4,8 @@ class AppStrings {
   static String welcome(String name) => 'Hoş geldiniz, $name';
   static const String errorConnection = 'Bağlantı hatası';
   static const String errorNoInternet = 'İnternet bağlantısı yok';
+  static const String errorNoInternetLong =
+      'İnternet bağlantısı yok. Lütfen bağlantınızı kontrol edin.';
   static String errorServer(int code) => 'Sunucu hatası (HTTP $code)';
   static const String errorSubmitFailed = 'Talep gönderilemedi';
   static const String errorSessionExpired =
@@ -145,4 +147,68 @@ class AppStrings {
   static const String insideOnlyFilter = 'Sadece içeridekiler';
   static const String insideBadge = 'İçeride';
   static const String emptyInsideList = 'Şu an içeride personel yok';
+
+  // ══════ v1.1: Giriş-çıkış sonucu ve mükerrer kayıt koruması ══════
+  static const String checkinInRecorded = 'Giriş kaydedildi';
+  static const String checkinOutRecorded = 'Çıkış kaydedildi';
+  static const String checkinRecorded = 'Kaydınız alındı';
+  static const String checkinFailedTitle = 'İşlem başarısız';
+  static const String checkinFailedGeneric =
+      'Giriş/çıkış kaydı oluşturulamadı. Lütfen tekrar deneyin.';
+  static const String checkinVerifiedNote =
+      'Bağlantı kesildi ancak kaydınızın sunucuya ulaştığı doğrulandı.';
+  static const String checkinVerifying =
+      'Bağlantı kesildi. Kaydınız kontrol ediliyor…';
+  static const String checkinNotVerified =
+      'Yanıt alınamadı ve kaydınız raporda görünmüyor. Tekrar deneyebilirsiniz; '
+      'önce Giriş-Çıkış Raporu\'nu kontrol etmeniz önerilir.';
+  static const String checkinVerifyFailed =
+      'Yanıt alınamadı ve kaydın sunucuya ulaşıp ulaşmadığı doğrulanamadı. '
+      'Tekrar denemeden önce Giriş-Çıkış Raporu\'nu kontrol edin.';
+  static const String checkinOpenReport = 'Raporu aç';
+  static const String checkinWaitTitle = 'Lütfen bekleyin';
+  static String checkinWaitMessage(String at, int seconds) =>
+      'Son işleminiz $at\'de kaydedildi. Yeni işlem için $seconds sn bekleyin.';
+  static const String checkinDuplicateQrTitle = 'Bu QR az önce okutuldu';
+  static String checkinDuplicateQrMessage(String at, int seconds) =>
+      'Bu QR kod ile $at\'de işlem yapıldı. Aynı kodu tekrar okutmak için '
+      '$seconds sn bekleyin.';
+  static const String checkinConfirmTitle = 'Yeni işlem onayı';
+  static String checkinConfirmRecent(String at, String? direction) {
+    final last = direction == 'in'
+        ? 'Giriş'
+        : direction == 'out'
+            ? 'Çıkış'
+            : 'giriş/çıkış';
+    final next = direction == 'in'
+        ? 'Çıkış'
+        : direction == 'out'
+            ? 'Giriş'
+            : 'yeni bir kayıt';
+    return 'Son işleminiz $at $last. Yeni işlem $next olarak kaydedilebilir. '
+        'Devam edilsin mi?';
+  }
+
+  static String checkinConfirmAmbiguous(String at) =>
+      '$at\'deki işleminizin yanıtı alınamamıştı; kayıt oluşmuş olabilir. '
+      'Tekrar göndermek mükerrer kayıt oluşturabilir. Devam edilsin mi?';
+  static const String checkinConfirmProceed = 'Devam et';
+  static const String btnRetry = 'Tekrar dene';
+  static const String btnClose = 'Kapat';
+
+  // ══════ v1.1: Bugün kartı ══════
+  static const String todayTitle = 'Bugün';
+  static const String todayInside = 'İçeride';
+  static const String todayOutside = 'Dışarıda';
+  static const String todayCheckIn = 'Giriş';
+  static const String todayCheckOut = 'Çıkış';
+  static const String todayWorked = 'Çalışma';
+  static const String todayWorkingNow = 'Süre (devam ediyor)';
+  static const String todayNoRecord = 'Bugün için henüz kayıt yok.';
+
+  // ══════ v1.1: Hata durumları ══════
+  static const String errorLoadFailed = 'Veriler yüklenemedi.';
+  static const String errorGeneric =
+      'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.';
+  static String versionLabel(String v) => 'v$v © 2026 Online PDKS';
 }

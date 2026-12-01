@@ -17,6 +17,7 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen>
   late TabController _tab;
   List<AttendanceRecord> _records = [];
   bool _loading = false;
+  String? _error;
 
   @override
   void initState() {
@@ -29,13 +30,19 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen>
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final id = sessionManager.personnelId;
       _records = _tab.index == 0
           ? await apiService.getDailyReport(id)
           : await apiService.getWeeklyReport(id);
-    } catch (_) {}
+    } catch (e) {
+      _records = [];
+      _error = apiErrorMessage(e);
+    }
     if (mounted) setState(() => _loading = false);
   }
 
@@ -70,12 +77,14 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen>
           child: _loading
               ? const Center(
                   child: CircularProgressIndicator(color: AppColors.primary))
-              : _records.isEmpty
-                  ? const EmptyState(message: 'Kayıt bulunamadı')
-                  : ListView.builder(
-                      padding: const EdgeInsets.all(AppDimens.spacingSm),
-                      itemCount: _records.length,
-                      itemBuilder: (_, i) => _AttItem(r: _records[i]))),
+              : _error != null
+                  ? ErrorState(message: _error!, onRetry: _load)
+                  : _records.isEmpty
+                      ? const EmptyState(message: 'Kayıt bulunamadı')
+                      : ListView.builder(
+                          padding: const EdgeInsets.all(AppDimens.spacingSm),
+                          itemCount: _records.length,
+                          itemBuilder: (_, i) => _AttItem(r: _records[i]))),
     );
   }
 }

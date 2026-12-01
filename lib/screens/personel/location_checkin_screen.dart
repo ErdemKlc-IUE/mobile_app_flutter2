@@ -6,6 +6,7 @@ import '../../constants/app_theme.dart';
 import '../../constants/app_strings.dart';
 import '../../constants/app_constants.dart';
 import '../../models/check_in_out_request.dart';
+import '../../services/check_in_flow.dart';
 import '../../widgets/common_widgets.dart';
 
 /// activity_location_checkin.xml birebir karşılığı
@@ -22,8 +23,6 @@ class _LocationCheckInScreenState extends State<LocationCheckInScreen>
   String _status = 'Konum alınıyor...';
   String _locationInfo = 'Koordinatlar bekleniyor';
   String _currentTime = '--:--';
-  String _result = '';
-  Color _resultColor = AppColors.statusSuccess;
   Timer? _clock;
   StreamSubscription<Position>? _posSub;
   Timer? _locTimeout;
@@ -119,51 +118,28 @@ class _LocationCheckInScreenState extends State<LocationCheckInScreen>
   }
 
   Future<void> _doCheckIn() async {
-    if (!_locationReady) {
-      return;
-    }
+    if (!_locationReady || _isLoading) return;
     setState(() {
       _btnEnabled = false;
       _isLoading = true;
     });
-    try {
-      final devId = await sessionManager.getDeviceId();
-      final req = CheckInOutRequest(
-          personnelId: sessionManager.personnelId,
-          latitude: _lat,
-          longitude: _lng,
-          type: CheckInType.location,
-          deviceId: devId);
-      final resp = await apiService.checkInOut(req);
-      if (mounted) {
-        setState(() {
-          _result = resp.success
-              ? AppStrings.checkinSuccess
-              : (resp.message ?? 'Hata');
-          _resultColor =
-              resp.success ? AppColors.statusSuccess : AppColors.statusDanger;
-        });
-        if (resp.success) {
-          Future.delayed(const Duration(seconds: 3), () {
-            if (mounted) setState(() => _btnEnabled = true);
-          });
-        } else {
-          setState(() => _btnEnabled = true);
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _result = 'İşlem sırasında bir hata oluştu. Lütfen tekrar deneyin.';
-          _resultColor = AppColors.statusDanger;
-          _btnEnabled = true;
-        });
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+    final outcome = await CheckInFlow.run(context,
+        send: (devId) => apiService.checkInOut(CheckInOutRequest(
+            personnelId: sessionManager.personnelId,
+            latitude: _lat,
+            longitude: _lng,
+            type: CheckInType.location,
+            deviceId: devId)));
+    if (!mounted) return;
+    if (outcome == CheckInOutcome.success) {
+      // Pop-up "Tamam" ile kapandı → ana ekrana dön (yeni işlem yapılamaz)
+      Navigator.pop(context, true);
+      return;
     }
+    setState(() {
+      _isLoading = false;
+      _btnEnabled = _locationReady;
+    });
   }
 
   @override
@@ -238,17 +214,6 @@ class _LocationCheckInScreenState extends State<LocationCheckInScreen>
               const Padding(
                   padding: EdgeInsets.only(top: AppDimens.spacingMd),
                   child: CircularProgressIndicator(color: AppColors.primary)),
-
-            if (_result.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: AppDimens.spacingMd),
-                child: Text(_result,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        fontSize: AppDimens.textBody,
-                        fontWeight: FontWeight.bold,
-                        color: _resultColor)),
-              ),
           ]),
         ),
       ),

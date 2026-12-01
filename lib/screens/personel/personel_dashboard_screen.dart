@@ -4,6 +4,7 @@ import '../../constants/app_theme.dart';
 import '../../constants/app_strings.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/rating_dialog.dart';
+import '../../widgets/today_card.dart';
 import 'location_checkin_screen.dart';
 import 'qr_checkin_screen.dart';
 import 'attendance_report_screen.dart';
@@ -20,6 +21,7 @@ class PersonelDashboardScreen extends StatefulWidget {
 }
 
 class _PersonelDashboardScreenState extends State<PersonelDashboardScreen> {
+  final _todayKey = GlobalKey<TodayCardState>();
   @override
   void initState() {
     super.initState();
@@ -79,6 +81,9 @@ class _PersonelDashboardScreenState extends State<PersonelDashboardScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: AppDimens.spacingMd),
                 child: Column(children: [
+                  // ═══ BUGÜN KARTI ═══
+                  TodayCard(key: _todayKey),
+                  const SizedBox(height: AppDimens.spacingSm),
                   // ═══ GİRİŞ-ÇIKIŞ BUTONLARI — 2 kart yan yana ═══
                   Row(children: [
                     // Konum ile — primary renk
@@ -87,7 +92,8 @@ class _PersonelDashboardScreenState extends State<PersonelDashboardScreen> {
                       color: AppColors.primary,
                       icon: Icons.my_location,
                       label: 'Konum ile\nGiriş/Çıkış',
-                      onTap: () => _go(context, const LocationCheckInScreen()),
+                      onTap: () =>
+                          _goCheckIn(context, const LocationCheckInScreen()),
                     )),
                     const SizedBox(width: AppDimens.spacingXs),
                     // QR + Konum — primary_dark renk
@@ -96,7 +102,7 @@ class _PersonelDashboardScreenState extends State<PersonelDashboardScreen> {
                       color: AppColors.primaryDark,
                       icon: Icons.camera_alt,
                       label: 'QR + Konum\nGiriş/Çıkış',
-                      onTap: () => _go(context, const QrCheckInScreen()),
+                      onTap: () => _goCheckIn(context, const QrCheckInScreen()),
                     )),
                   ]),
                   const SizedBox(height: AppDimens.spacingSm),
@@ -138,6 +144,12 @@ class _PersonelDashboardScreenState extends State<PersonelDashboardScreen> {
 
   void _go(BuildContext ctx, Widget screen) =>
       Navigator.push(ctx, MaterialPageRoute(builder: (_) => screen));
+
+  /// Giriş-çıkış ekranından dönünce "Bugün" kartını yenile
+  Future<void> _goCheckIn(BuildContext ctx, Widget screen) async {
+    await Navigator.push(ctx, MaterialPageRoute(builder: (_) => screen));
+    _todayKey.currentState?.reload();
+  }
 }
 
 /// Üstteki büyük renkli kart (Konum/QR)

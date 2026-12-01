@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../constants/app_theme.dart';
 import '../constants/app_constants.dart';
+import '../constants/app_strings.dart';
+import '../main.dart';
 import 'login_screen.dart';
 
 /// activity_main.xml birebir karşılığı
@@ -76,10 +78,10 @@ class ModuleSelectionScreen extends StatelessWidget {
 
                 const Spacer(),
 
-                const Padding(
-                  padding: EdgeInsets.only(bottom: AppDimens.spacingMd),
-                  child: Text('v1.0 © 2026 Online PDKS',
-                      style: TextStyle(
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppDimens.spacingMd),
+                  child: Text(AppStrings.versionLabel(appVersion),
+                      style: const TextStyle(
                           fontSize: AppDimens.textCaption,
                           color: AppColors.textHint)),
                 ),

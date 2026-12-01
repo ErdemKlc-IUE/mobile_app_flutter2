@@ -235,6 +235,79 @@ class EmptyState extends StatelessWidget {
   }
 }
 
+/// Hata durumu: mesaj + "Tekrar dene". Aşağı çekerek yenilemeyle uyumlu.
+class ErrorState extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+  const ErrorState({super.key, required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, c) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: c.maxHeight),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(AppDimens.spacingXl),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.cloud_off_outlined,
+                    size: 56, color: AppColors.textHint),
+                const SizedBox(height: AppDimens.spacingMd),
+                Text(message,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        fontSize: AppDimens.textBody,
+                        color: AppColors.textSecondary)),
+                const SizedBox(height: AppDimens.spacingMd),
+                OutlinedButton.icon(
+                  onPressed: onRetry,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text(AppStrings.btnRetry),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Kart içinde gösterilen küçük hata satırı
+class InlineError extends StatelessWidget {
+  final String message;
+  final VoidCallback? onRetry;
+  const InlineError({super.key, required this.message, this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppDimens.spacingSm),
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppDimens.spacingMd, vertical: AppDimens.spacingSm),
+      decoration: BoxDecoration(
+        color: AppColors.statusDanger.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppDimens.buttonRadius),
+      ),
+      child: Row(children: [
+        const Icon(Icons.error_outline,
+            size: 18, color: AppColors.statusDanger),
+        const SizedBox(width: AppDimens.spacingSm),
+        Expanded(
+            child: Text(message,
+                style: const TextStyle(
+                    fontSize: AppDimens.textCaption,
+                    color: AppColors.statusDanger))),
+        if (onRetry != null)
+          TextButton(
+              onPressed: onRetry, child: const Text(AppStrings.btnRetry)),
+      ]),
+    );
+  }
+}
+
 /// Turuncu gradient kutu (bg_gradient_orange.xml)
 class GradientBox extends StatelessWidget {
   final Widget child;

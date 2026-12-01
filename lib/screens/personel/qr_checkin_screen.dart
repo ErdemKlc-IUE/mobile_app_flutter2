@@ -15,6 +15,7 @@ import '../../constants/app_theme.dart';
 import '../../constants/app_strings.dart';
 import '../../constants/app_constants.dart';
 import '../../models/check_in_out_request.dart';
+import '../../services/check_in_flow.dart';
 
 /// activity_qr_checkin.xml birebir karşılığı
 class QrCheckInScreen extends StatefulWidget {
@@ -30,7 +31,11 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
   bool _locReady = false, _processing = false;
   String _scanStatus = 'QR kod bekleniyor...';
   String _scanLocInfo = 'Konum alınıyor...';
-  String _scanResult = '';
+
+  /// Kamera denetleyicisi: geçerli bir okumadan sonra durdurulur, pop-up kapanana
+  /// kadar yeni kare işlenmez.
+  final MobileScannerController _scanner = MobileScannerController(
+      detectionSpeed: DetectionSpeed.normal, autoStart: true);
   String _genLocInfo = 'Konum alınıyor...';
   String _qrData = '';
   int _countdown = 0;
@@ -125,9 +130,11 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
       _posSub?.cancel();
       _timer?.cancel();
       _locTimeout?.cancel();
+      _stopScanner();
     } else if (state == AppLifecycleState.resumed) {
       // Ön plana dönünce izinleri sessizce kontrol et
       _silentPermissionCheck();
+      if (!_processing) _startScanner();
     }
   }
 
@@ -308,11 +315,26 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
     );
   }
 
+  Future<void> _stopScanner() async {
+    try {
+      await _scanner.stop();
+    } catch (_) {}
+  }
+
+  Future<void> _startScanner() async {
+    if (!_cameraAllowed || !mounted) return;
+    try {
+      await _scanner.start();
+    } catch (_) {}
+  }
+
   void _onDetect(BarcodeCapture c) {
+    // Okuma kilidi: bir istek sürerken veya pop-up açıkken yeni kare işlenmez
     if (_processing) return;
     final code = c.barcodes.firstOrNull?.rawValue;
     if (code == null || code.isEmpty) return;
     _processing = true;
+    _stopScanner();
     _sendScan(code);
   }
 
@@ -322,46 +344,37 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
       await Future.delayed(const Duration(seconds: 3));
       if (!mounted) return;
       if (!_locReady) {
-        setState(() {
-          _scanStatus = AppStrings.locationWaiting;
-          _processing = false;
-        });
+        setState(() => _scanStatus = AppStrings.locationWaiting);
+        _resumeScanning();
         return;
       }
     }
-    try {
-      final devId = await sessionManager.getDeviceId();
-      final req = CheckInOutRequest(
-          personnelId: sessionManager.personnelId,
-          latitude: _lat,
-          longitude: _lng,
-          qrCode: qr,
-          type: CheckInType.qrScan,
-          deviceId: devId);
-      final resp = await apiService.qrCheckInOut(req);
-      if (mounted) {
-        setState(() {
-          _scanResult = resp.success
-              ? AppStrings.checkinSuccess
-              : (resp.message ?? 'Hata');
-          _scanStatus =
-              resp.success ? AppStrings.qrOperationComplete : _scanStatus;
-          if (!resp.success) {
-            Future.delayed(const Duration(seconds: 3), () {
-              if (mounted) setState(() => _processing = false);
-            });
-          }
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _scanResult =
-              'İşlem sırasında bir hata oluştu. Lütfen tekrar deneyin.';
-          _processing = false;
-        });
-      }
+    final outcome = await CheckInFlow.run(context,
+        qr: qr,
+        send: (devId) => apiService.qrCheckInOut(CheckInOutRequest(
+            personnelId: sessionManager.personnelId,
+            latitude: _lat,
+            longitude: _lng,
+            qrCode: qr,
+            type: CheckInType.qrScan,
+            deviceId: devId)));
+    if (!mounted) return;
+    if (outcome == CheckInOutcome.success) {
+      // Pop-up "Tamam" ile kapandı → ana ekrana dön; kamera kapalı kalır
+      Navigator.pop(context, true);
+      return;
     }
+    _resumeScanning();
+  }
+
+  /// Başarısız/iptal sonrası kısa bir beklemeyle taramaya geri dön
+  void _resumeScanning() {
+    setState(() => _scanStatus = 'QR kod bekleniyor...');
+    Future.delayed(const Duration(milliseconds: 800), () {
+      if (!mounted) return;
+      _processing = false;
+      _startScanner();
+    });
   }
 
   void _genQr() {
@@ -414,6 +427,7 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
     _posSub?.cancel();
     _locTimeout?.cancel();
     _setScreenCaptureBlocked(false);
+    _scanner.dispose();
     super.dispose();
   }
 
@@ -445,6 +459,7 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
           child: _cameraAllowed
               ? Stack(children: [
                   MobileScanner(
+                    controller: _scanner,
                     onDetect: _onDetect,
                     errorBuilder: (context, error) {
                       return Container(
@@ -512,17 +527,6 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
                   style: const TextStyle(
                       fontSize: AppDimens.textCaption,
                       color: AppColors.textSecondary)),
-              if (_scanResult.isNotEmpty)
-                Padding(
-                    padding: const EdgeInsets.only(top: AppDimens.spacingSm),
-                    child: Text(_scanResult,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            fontSize: AppDimens.textBody,
-                            fontWeight: FontWeight.bold,
-                            color: _scanResult.contains('Gönderildi')
-                                ? AppColors.statusSuccess
-                                : AppColors.statusDanger))),
             ])),
       ]);
 

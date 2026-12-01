@@ -1,0 +1,219 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+
+import '../constants/app_strings.dart';
+import '../constants/app_theme.dart';
+import '../main.dart';
+import '../models/check_in_out_response.dart';
+import '../screens/personel/attendance_report_screen.dart';
+import '../utils/date_utils.dart';
+import '../widgets/checkin_result_dialog.dart';
+import 'check_in_guard.dart';
+
+enum CheckInOutcome { success, failed, cancelled, blocked }
+
+/// Yanıt alınamadığında kaydın sunucuya ulaşıp ulaşmadığının kontrol sonucu
+class VerifyResult {
+  final bool? recorded; // null: kontrol edilemedi
+  final String? direction;
+  final String? time;
+  const VerifyResult(this.recorded, {this.direction, this.time});
+}
+
+/// QR ve konum ekranlarının ortak giriş-çıkış akışı:
+/// mükerrer kontrolü → istek → sonuç pop-up'ı → belirsiz sonuçta doğrulama.
+class CheckInFlow {
+  static Future<CheckInOutcome> run(
+    BuildContext context, {
+    required Future<CheckInOutResponse> Function(String deviceId) send,
+    String? qr,
+  }) async {
+    final pid = sessionManager.personnelId;
+
+    // ── 1. Mükerrer kayıt kontrolü ──
+    final g = checkInGuard.check(pid, qr: qr);
+    switch (g.decision) {
+      case GuardDecision.blocked:
+        await showCheckinInfoDialog(context,
+            title: AppStrings.checkinWaitTitle,
+            message: AppStrings.checkinWaitMessage(
+                PdksDate.hm(g.lastAt!), g.remaining.inSeconds + 1));
+        return CheckInOutcome.blocked;
+      case GuardDecision.duplicateQr:
+        await showCheckinInfoDialog(context,
+            title: AppStrings.checkinDuplicateQrTitle,
+            message: AppStrings.checkinDuplicateQrMessage(
+                PdksDate.hm(g.lastAt!), g.remaining.inSeconds + 1),
+            icon: Icons.qr_code_2);
+        return CheckInOutcome.blocked;
+      case GuardDecision.confirm:
+        if (!context.mounted) return CheckInOutcome.cancelled;
+        final ok = await showCheckinConfirmDialog(context,
+            title: AppStrings.checkinConfirmTitle,
+            message: g.ambiguous
+                ? AppStrings.checkinConfirmAmbiguous(PdksDate.hm(g.lastAt!))
+                : AppStrings.checkinConfirmRecent(
+                    PdksDate.hm(g.lastAt!), g.lastAction));
+        if (!ok) return CheckInOutcome.cancelled;
+      case GuardDecision.allow:
+        break;
+    }
+
+    // ── 2. İstek ──
+    final startedAt = DateTime.now();
+    CheckInOutResponse resp;
+    try {
+      final devId = await sessionManager.getDeviceId();
+      resp = await send(devId);
+    } catch (e) {
+      if (!context.mounted) return CheckInOutcome.failed;
+      return _handleError(context, e, startedAt, send: send, qr: qr);
+    }
+
+    if (!context.mounted) return CheckInOutcome.failed;
+
+    // ── 3. Sonuç ──
+    if (resp.success) {
+      await checkInGuard.recordSuccess(pid, action: resp.direction, qr: qr);
+      if (!context.mounted) return CheckInOutcome.success;
+      await showCheckinResultDialog(context,
+          success: true,
+          direction: resp.direction,
+          time: resp.time,
+          message: _extraMessage(resp.message),
+          personName: sessionManager.personnelName);
+      onCheckInSuccess?.call(resp.direction);
+      return CheckInOutcome.success;
+    }
+
+    final choice = await showCheckinResultDialog(context,
+        success: false,
+        message: resp.message ?? AppStrings.checkinFailedGeneric);
+    if (choice == CheckinDialogChoice.retry && context.mounted) {
+      return run(context, send: send, qr: qr);
+    }
+    return CheckInOutcome.failed;
+  }
+
+  /// Başarılı kayıttan sonra (bildirim iptali vb.) çağrılır
+  static void Function(String? direction)? onCheckInSuccess;
+
+  /// Sunucu mesajı genel bir "başarılı" ifadesiyse tekrar göstermeye gerek yok
+  static String? _extraMessage(String? m) {
+    if (m == null) return null;
+    final l = m.toLowerCase();
+    if (l.contains('başarı') || l.contains('basari') || l.contains('success')) {
+      return null;
+    }
+    return m;
+  }
+
+  static Future<CheckInOutcome> _handleError(
+    BuildContext context,
+    Object e,
+    DateTime startedAt, {
+    required Future<CheckInOutResponse> Function(String deviceId) send,
+    String? qr,
+  }) async {
+    final pid = sessionManager.personnelId;
+    final notSent = e is DioException &&
+        (e.requestOptions.extra['offline'] == true ||
+            e.type == DioExceptionType.connectionTimeout ||
+            e.type == DioExceptionType.cancel);
+
+    if (notSent || e is! DioException || e.response != null) {
+      // İstek sunucuya hiç ulaşmadı ya da sunucu hata döndü → kayıt yok
+      final choice = await showCheckinResultDialog(context,
+          success: false, message: apiErrorMessage(e));
+      if (choice == CheckinDialogChoice.retry && context.mounted) {
+        return run(context, send: send, qr: qr);
+      }
+      return CheckInOutcome.failed;
+    }
+
+    // İstek gönderildi ama yanıt gelmedi → kayıt oluşmuş olabilir, doğrula
+    await checkInGuard.recordAmbiguous(pid);
+    if (!context.mounted) return CheckInOutcome.failed;
+    final v = await _verifyWithProgress(context, startedAt);
+    if (!context.mounted) return CheckInOutcome.failed;
+
+    if (v.recorded == true) {
+      await checkInGuard.recordSuccess(pid, action: v.direction, qr: qr);
+      if (!context.mounted) return CheckInOutcome.success;
+      await showCheckinResultDialog(context,
+          success: true,
+          direction: v.direction,
+          time: v.time,
+          personName: sessionManager.personnelName,
+          verified: true);
+      onCheckInSuccess?.call(v.direction);
+      return CheckInOutcome.success;
+    }
+
+    final choice = await showCheckinResultDialog(context,
+        success: false,
+        message: v.recorded == false
+            ? AppStrings.checkinNotVerified
+            : AppStrings.checkinVerifyFailed,
+        showReportButton: true);
+    if (!context.mounted) return CheckInOutcome.failed;
+    if (choice == CheckinDialogChoice.retry) {
+      return run(context, send: send, qr: qr);
+    }
+    if (choice == CheckinDialogChoice.openReport) {
+      await Navigator.push(context,
+          MaterialPageRoute(builder: (_) => const AttendanceReportScreen()));
+    }
+    return CheckInOutcome.failed;
+  }
+
+  static Future<VerifyResult> _verifyWithProgress(
+      BuildContext context, DateTime startedAt) async {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(children: [
+            SizedBox(
+                width: 28,
+                height: 28,
+                child: CircularProgressIndicator(color: AppColors.primary)),
+            SizedBox(width: AppDimens.spacingMd),
+            Expanded(child: Text(AppStrings.checkinVerifying)),
+          ]),
+        ),
+      ),
+    );
+    final r = await verifyRecorded(startedAt);
+    if (context.mounted) Navigator.of(context).pop();
+    return r;
+  }
+
+  /// Günlük rapordan [since] sonrasında bir giriş/çıkış kaydı var mı bakar.
+  static Future<VerifyResult> verifyRecorded(DateTime since) async {
+    // Sunucuya işlenmesi için kısa bir süre tanı
+    await Future.delayed(const Duration(seconds: 2));
+    try {
+      final records =
+          await apiService.getDailyReport(sessionManager.personnelId);
+      final today = PdksDate.today();
+      final rec =
+          records.where((r) => PdksDate.parseDay(r.date) == today).firstOrNull;
+      if (rec == null) return const VerifyResult(false);
+      final sinceMin = since.hour * 60 + since.minute - 1;
+      final outMin = PdksDate.parseMinutes(rec.checkOut);
+      if (outMin != null && outMin >= sinceMin) {
+        return VerifyResult(true, direction: 'out', time: rec.checkOut);
+      }
+      final inMin = PdksDate.parseMinutes(rec.checkIn);
+      if (inMin != null && inMin >= sinceMin) {
+        return VerifyResult(true, direction: 'in', time: rec.checkIn);
+      }
+      return const VerifyResult(false);
+    } catch (_) {
+      return const VerifyResult(null);
+    }
+  }
+}

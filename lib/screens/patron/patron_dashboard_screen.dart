@@ -26,6 +26,7 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
   int _annualC = 0, _dailyC = 0, _hourlyC = 0, _advanceC = 0;
   int _overtimeC = 0, _undertimeC = 0;
   bool _puantajLoading = false;
+  String? _error;
 
   @override
   void initState() {
@@ -43,6 +44,7 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
   }
 
   Future<void> _loadAll() async {
+    _error = null;
     await Future.wait(
         [_loadDepts(), _loadSummary(), _loadOvertime(), _loadApprovals()]);
     if (mounted) setState(() {});
@@ -90,7 +92,9 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
     try {
       _summary =
           await apiService.getDashboardSummary(departmentId: _selectedDeptId);
-    } catch (_) {}
+    } catch (e) {
+      _error = apiErrorMessage(e);
+    }
   }
 
   Future<void> _loadOvertime() async {
@@ -186,6 +190,12 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
               padding:
                   const EdgeInsets.symmetric(horizontal: AppDimens.spacingMd),
               children: [
+                if (_error != null)
+                  InlineError(
+                      message: _error!,
+                      onRetry: () => _loadAll().then((_) {
+                            if (mounted) setState(() {});
+                          })),
                 // ═══ KART 1: Personel Bilgi Kartı ═══
                 _buildPersonnelInfoCard(),
                 const SizedBox(height: AppDimens.spacingSm),

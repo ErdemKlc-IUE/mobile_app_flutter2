@@ -162,6 +162,7 @@ class _AdvHist extends StatefulWidget {
 class _AdvHistState extends State<_AdvHist> {
   List<AdvanceRequest> _items = [];
   bool _loading = true;
+  String? _error;
   @override
   void initState() {
     super.initState();
@@ -169,10 +170,15 @@ class _AdvHistState extends State<_AdvHist> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       _items = await apiService.getAdvanceHistory(sessionManager.personnelId);
-    } catch (_) {}
+    } catch (e) {
+      _error = apiErrorMessage(e);
+    }
     if (mounted) {
       setState(() => _loading = false);
     }
@@ -184,6 +190,7 @@ class _AdvHistState extends State<_AdvHist> {
       return const Center(
           child: CircularProgressIndicator(color: AppColors.primary));
     }
+    if (_error != null) return ErrorState(message: _error!, onRetry: _load);
     if (_items.isEmpty) {
       return const EmptyState(message: AppStrings.advanceHistoryEmpty);
     }

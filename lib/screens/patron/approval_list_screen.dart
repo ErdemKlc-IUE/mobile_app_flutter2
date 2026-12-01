@@ -21,6 +21,7 @@ class _ApprovalListScreenState extends State<ApprovalListScreen>
   late TabController _tab;
   List<dynamic> _items = [];
   bool _loading = false;
+  String? _error;
   String _status = RequestStatus.pending;
 
   String get _title {
@@ -56,7 +57,10 @@ class _ApprovalListScreenState extends State<ApprovalListScreen>
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       if (widget.type == LeaveType.advance) {
         _items = await apiService.getPendingAdvanceRequests(status: _status);
@@ -64,7 +68,10 @@ class _ApprovalListScreenState extends State<ApprovalListScreen>
         _items = await apiService.getPendingLeaveRequests(
             type: widget.type, status: _status);
       }
-    } catch (_) {}
+    } catch (e) {
+      _items = [];
+      _error = apiErrorMessage(e);
+    }
     if (mounted) setState(() => _loading = false);
   }
 
@@ -76,13 +83,18 @@ class _ApprovalListScreenState extends State<ApprovalListScreen>
       final resp = action == ApprovalAction.approve
           ? await apiService.approveRequest(req)
           : await apiService.rejectRequest(req);
-      if (resp.success && mounted) {
+      if (!mounted) return;
+      if (resp.success) {
         setState(() => _items.removeAt(idx));
         _msg(action == ApprovalAction.approve
             ? AppStrings.statusApproved
             : AppStrings.statusRejected);
+      } else {
+        _msg(resp.message ?? AppStrings.errorSubmitFailed);
       }
-    } catch (_) {}
+    } catch (e) {
+      if (mounted) _msg(apiErrorMessage(e));
+    }
   }
 
   void _confirm(String id, String reqType, String action, int idx) {
@@ -150,29 +162,34 @@ class _ApprovalListScreenState extends State<ApprovalListScreen>
           child: _loading
               ? const Center(
                   child: CircularProgressIndicator(color: AppColors.primary))
-              : _items.isEmpty
-                  ? EmptyState(
-                      message: _status == RequestStatus.pending
-                          ? AppStrings.emptyPending
-                          : _status == RequestStatus.approved
-                              ? AppStrings.emptyApproved
-                              : AppStrings.emptyRejected)
-                  : ListView.builder(
-                      padding: const EdgeInsets.all(AppDimens.spacingSm),
-                      itemCount: _items.length,
-                      itemBuilder: (_, i) {
-                        final it = _items[i];
-                        final show = _status == RequestStatus.pending;
-                        if (it is AdvanceRequest) {
-                          return _AdvApprovalItem(
-                              it: it, idx: i, show: show, onAction: _confirm);
-                        }
-                        return _LeaveApprovalItem(
-                            it: it as LeaveRequest,
-                            idx: i,
-                            show: show,
-                            onAction: _confirm);
-                      })),
+              : _error != null
+                  ? ErrorState(message: _error!, onRetry: _load)
+                  : _items.isEmpty
+                      ? EmptyState(
+                          message: _status == RequestStatus.pending
+                              ? AppStrings.emptyPending
+                              : _status == RequestStatus.approved
+                                  ? AppStrings.emptyApproved
+                                  : AppStrings.emptyRejected)
+                      : ListView.builder(
+                          padding: const EdgeInsets.all(AppDimens.spacingSm),
+                          itemCount: _items.length,
+                          itemBuilder: (_, i) {
+                            final it = _items[i];
+                            final show = _status == RequestStatus.pending;
+                            if (it is AdvanceRequest) {
+                              return _AdvApprovalItem(
+                                  it: it,
+                                  idx: i,
+                                  show: show,
+                                  onAction: _confirm);
+                            }
+                            return _LeaveApprovalItem(
+                                it: it as LeaveRequest,
+                                idx: i,
+                                show: show,
+                                onAction: _confirm);
+                          })),
     );
   }
 }
