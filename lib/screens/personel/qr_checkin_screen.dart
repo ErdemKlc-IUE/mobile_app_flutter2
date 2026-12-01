@@ -29,14 +29,14 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
   late TabController _tab;
   double _lat = 0, _lng = 0;
   bool _locReady = false, _processing = false;
-  String _scanStatus = 'QR kod bekleniyor...';
-  String _scanLocInfo = 'Konum alınıyor...';
+  String _scanStatus = AppStrings.qrWaiting;
+  String _scanLocInfo = AppStrings.locationGetting;
 
   /// Kamera denetleyicisi: geçerli bir okumadan sonra durdurulur, pop-up kapanana
   /// kadar yeni kare işlenmez.
   final MobileScannerController _scanner = MobileScannerController(
       detectionSpeed: DetectionSpeed.normal, autoStart: true);
-  String _genLocInfo = 'Konum alınıyor...';
+  String _genLocInfo = AppStrings.locationGetting;
   String _qrData = '';
   int _countdown = 0;
   Timer? _timer;
@@ -171,14 +171,13 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
       if (!serviceEnabled) {
         if (mounted) {
           setState(() {
-            _scanLocInfo = 'Konum servisi kapalı';
-            _genLocInfo = 'Konum servisi kapalı';
+            _scanLocInfo = AppStrings.locationServiceOff;
+            _genLocInfo = AppStrings.locationServiceOff;
           });
           if (!_locDialogShown) {
             _showLocationDialog(
-              title: 'Konum Servisi Kapalı',
-              message:
-                  'Giriş/çıkış işlemi yapabilmek için cihazınızın konum servisini açmanız gerekmektedir.',
+              title: AppStrings.locationServiceOffTitle,
+              message: AppStrings.locationServiceOffMsg,
             );
           }
         }
@@ -193,14 +192,13 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
       if (p == LocationPermission.denied) {
         if (mounted) {
           setState(() {
-            _scanLocInfo = 'Konum izni reddedildi';
-            _genLocInfo = 'Konum izni reddedildi';
+            _scanLocInfo = AppStrings.locationDenied;
+            _genLocInfo = AppStrings.locationDenied;
           });
           if (!_locDialogShown) {
             _showLocationDialog(
-              title: 'Konum İzni Gerekli',
-              message:
-                  'QR ile giriş/çıkış yapabilmek için konum iznine ihtiyaç vardır. Lütfen izin verin.',
+              title: AppStrings.locationPermTitle,
+              message: AppStrings.locationPermMsg,
               showRetry: true,
             );
           }
@@ -211,14 +209,13 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
       if (p == LocationPermission.deniedForever) {
         if (mounted) {
           setState(() {
-            _scanLocInfo = 'Konum izni kalıcı olarak reddedildi';
-            _genLocInfo = 'Konum izni kalıcı olarak reddedildi';
+            _scanLocInfo = AppStrings.locationDeniedForever;
+            _genLocInfo = AppStrings.locationDeniedForever;
           });
           if (!_locDialogShown) {
             _showLocationDialog(
-              title: 'Konum İzni Gerekli',
-              message:
-                  'Konum izni kalıcı olarak reddedilmiş. Lütfen uygulama ayarlarından konum iznini etkinleştirin.',
+              title: AppStrings.locationPermTitle,
+              message: AppStrings.locationDeniedForeverMsg,
               showSettings: true,
             );
           }
@@ -254,7 +251,8 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
         _lat = pos.latitude;
         _lng = pos.longitude;
         _locReady = true;
-        final info = 'Konum hazır (±${pos.accuracy.toStringAsFixed(0)}m)';
+        final info =
+            AppStrings.locationReadyAccuracy(pos.accuracy.toStringAsFixed(0));
         _scanLocInfo = info;
         _genLocInfo = info;
       });
@@ -269,8 +267,8 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
         _posSub?.cancel();
         if (mounted) {
           setState(() {
-            _scanLocInfo = 'Konum alınamadı';
-            _genLocInfo = 'Konum alınamadı';
+            _scanLocInfo = AppStrings.locationFailed;
+            _genLocInfo = AppStrings.locationFailed;
           });
         }
       }
@@ -295,7 +293,7 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
                 Navigator.pop(context);
                 Geolocator.openAppSettings();
               },
-              child: const Text('Ayarları Aç'),
+              child: Text(AppStrings.openSettings),
             ),
           if (showRetry)
             TextButton(
@@ -304,11 +302,11 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
                 _locDialogShown = false;
                 _requestLoc();
               },
-              child: const Text('Tekrar Dene'),
+              child: Text(AppStrings.btnRetry),
             ),
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(AppStrings.btnOk),
+            child: Text(AppStrings.btnOk),
           ),
         ],
       ),
@@ -369,7 +367,7 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
 
   /// Başarısız/iptal sonrası kısa bir beklemeyle taramaya geri dön
   void _resumeScanning() {
-    setState(() => _scanStatus = 'QR kod bekleniyor...');
+    setState(() => _scanStatus = AppStrings.qrWaiting);
     Future.delayed(const Duration(milliseconds: 800), () {
       if (!mounted) return;
       _processing = false;
@@ -439,13 +437,13 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
         leading: IconButton(
             icon: const Icon(Icons.arrow_back_ios_new, size: 20),
             onPressed: () => Navigator.pop(context)),
-        title: const Text(AppStrings.titleQrCheckin),
+        title: Text(AppStrings.titleQrCheckin),
         bottom: TabBar(
             controller: _tab,
             labelColor: AppColors.white,
             unselectedLabelColor: AppColors.white.withValues(alpha: 0.7),
             indicatorColor: AppColors.white,
-            tabs: const [
+            tabs: [
               Tab(text: AppStrings.tabQrScan),
               Tab(text: AppStrings.tabQrGenerate)
             ]),
@@ -473,8 +471,8 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
                                 const Icon(Icons.error_outline,
                                     color: AppColors.white, size: 64),
                                 const SizedBox(height: AppDimens.spacingMd),
-                                const Text(
-                                  'Kamera Başlatılamadı',
+                                Text(
+                                  AppStrings.cameraFailedTitle,
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                       color: AppColors.white,
@@ -483,7 +481,7 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
                                 ),
                                 const SizedBox(height: AppDimens.spacingSm),
                                 Text(
-                                  'Kamera açılırken bir sorun oluştu. Lütfen tekrar deneyin.',
+                                  AppStrings.cameraFailedMsg,
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                       color: AppColors.white
@@ -504,7 +502,7 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
                       child: Container(
                         color: Colors.black54,
                         padding: const EdgeInsets.all(AppDimens.spacingMd),
-                        child: const Text('Giriş kapısındaki QR kodu okutun',
+                        child: Text(AppStrings.scanDoorQr,
                             textAlign: TextAlign.center,
                             style: TextStyle(
                                 color: AppColors.white,
@@ -514,17 +512,17 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
               : _cameraPermissionDeniedWidget(),
         ),
         Container(
-            color: AppColors.white,
+            color: AppColors.cardBackground,
             padding: const EdgeInsets.all(AppDimens.spacingMd),
             child: Column(children: [
               Text(_scanStatus,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: AppDimens.textSubtitle,
                       fontWeight: FontWeight.bold,
                       color: AppColors.textPrimary)),
               const SizedBox(height: 4),
               Text(_scanLocInfo,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: AppDimens.textCaption,
                       color: AppColors.textSecondary)),
             ])),
@@ -542,8 +540,8 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
               const Icon(Icons.no_photography,
                   color: AppColors.white, size: 64),
               const SizedBox(height: AppDimens.spacingMd),
-              const Text(
-                'Kamera İzni Gerekli',
+              Text(
+                AppStrings.cameraPermTitle,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     color: AppColors.white,
@@ -552,7 +550,7 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
               ),
               const SizedBox(height: AppDimens.spacingSm),
               Text(
-                'QR kod okutabilmek için kamera iznine ihtiyaç vardır.\nLütfen uygulama ayarlarından kamera iznini etkinleştirin.',
+                AppStrings.cameraPermMsg,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     color: AppColors.white.withValues(alpha: 0.8),
@@ -565,7 +563,7 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
                 child: ElevatedButton.icon(
                   onPressed: () => openAppSettings(),
                   icon: const Icon(Icons.settings),
-                  label: const Text('Ayarları Aç'),
+                  label: Text(AppStrings.openSettings),
                 ),
               ),
             ],
@@ -578,7 +576,7 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
   Widget _genTab() => SingleChildScrollView(
         padding: const EdgeInsets.all(AppDimens.spacingLg),
         child: Column(children: [
-          const Text('Telefonunuzu kapıdaki okuyucuya gösterin',
+          Text(AppStrings.showToReader,
               textAlign: TextAlign.center,
               style: TextStyle(
                   fontSize: AppDimens.textSubtitle,
@@ -598,14 +596,14 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
                   child: _qrData.isNotEmpty && _countdown > 0
                       ? QrImageView(
                           data: _qrData, version: QrVersions.auto, size: 248)
-                      : const Center(
+                      : Center(
                           child: Icon(Icons.qr_code,
                               size: 100, color: AppColors.textHint)),
                 )),
           ),
           const SizedBox(height: AppDimens.spacingMd),
           Text(_genLocInfo,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: AppDimens.textCaption,
                   color: AppColors.textSecondary)),
           const SizedBox(height: AppDimens.spacingSm),
@@ -620,7 +618,7 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
           else if (_qrData.isEmpty && _countdown == 0)
             const Text('')
           else
-            const Text(AppStrings.qrTimerExpired,
+            Text(AppStrings.qrTimerExpired,
                 style: TextStyle(
                     color: AppColors.statusDanger,
                     fontWeight: FontWeight.bold)),
@@ -629,7 +627,7 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
               width: 200,
               height: AppDimens.buttonHeight,
               child: ElevatedButton(
-                  onPressed: _genQr, child: const Text('YENİ QR OLUŞTUR'))),
+                  onPressed: _genQr, child: Text(AppStrings.newQr))),
         ]),
       );
 }

@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Biyometrik uygulama kilidi -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
     <!-- Cihaz filtreleme — kamerasız cihazlarda mağazada görünmez -->
     <uses-feature android:name="android.hardware.camera" android:required="true" />
@@ -45,6 +47,16 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+
+        <!-- Ana ekran widget'ı -->
+        <receiver android:name=".PdksHomeWidgetProvider" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pdks_home_widget_info" />
+        </receiver>
 
         <!-- flutter_local_notifications: zamanlanmış hatırlatıcılar -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />

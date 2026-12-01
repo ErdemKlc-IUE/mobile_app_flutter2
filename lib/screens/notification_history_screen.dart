@@ -39,14 +39,14 @@ class _NotificationHistoryScreenState extends State<NotificationHistoryScreen> {
     final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-              content: const Text(AppStrings.notifClearConfirm),
+              content: Text(AppStrings.notifClearConfirm),
               actions: [
                 TextButton(
                     onPressed: () => Navigator.pop(ctx, false),
-                    child: const Text(AppStrings.btnCancel)),
+                    child: Text(AppStrings.btnCancel)),
                 TextButton(
                     onPressed: () => Navigator.pop(ctx, true),
-                    child: const Text(AppStrings.btnYes)),
+                    child: Text(AppStrings.btnYes)),
               ],
             ));
     if (ok != true) return;
@@ -70,7 +70,7 @@ class _NotificationHistoryScreenState extends State<NotificationHistoryScreen> {
           ? const Center(
               child: CircularProgressIndicator(color: AppColors.primary))
           : _items.isEmpty
-              ? const EmptyState(message: AppStrings.notifHistoryEmpty)
+              ? EmptyState(message: AppStrings.notifHistoryEmpty)
               : ListView.separated(
                   padding: const EdgeInsets.all(AppDimens.spacingSm),
                   itemCount: _items.length,
@@ -96,17 +96,17 @@ class _NotificationHistoryScreenState extends State<NotificationHistoryScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(e.title,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                             fontWeight: FontWeight.bold,
                                             color: AppColors.textPrimary)),
                                     if (e.body.isNotEmpty)
                                       Text(e.body,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                               fontSize: AppDimens.textCaption,
                                               color: AppColors.textSecondary)),
                                     const SizedBox(height: 2),
                                     Text(df.format(e.time),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                             fontSize: 11,
                                             color: AppColors.textHint)),
                                   ]),

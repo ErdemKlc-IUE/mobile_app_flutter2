@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -20,6 +22,7 @@ import '../models/check_in_out_response.dart';
 import '../models/late_early_record.dart';
 import '../models/monthly_overtime.dart';
 import '../models/reset_device_request.dart';
+import 'api_cache.dart';
 import 'session_manager.dart';
 
 /// Kullanıcı dostu API hata sınıfı
@@ -115,22 +118,22 @@ class ApiService {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
-        return 'Sunucuya bağlanırken zaman aşımı oluştu. Lütfen tekrar deneyin.';
+        return AppStrings.errorTimeout;
       case DioExceptionType.connectionError:
-        return 'İnternet bağlantısı kurulamadı. Lütfen bağlantınızı kontrol edin.';
+        return AppStrings.errorConnectionLong;
       case DioExceptionType.badResponse:
         final code = error.response?.statusCode ?? 0;
         if (code == 401) return AppStrings.errorSessionExpired;
-        if (code == 403) return 'Bu işlem için yetkiniz bulunmamaktadır.';
-        if (code == 404) return 'İstenen kaynak bulunamadı.';
+        if (code == 403) return AppStrings.errorForbidden;
+        if (code == 404) return AppStrings.errorNotFound;
         if (code >= 500) {
-          return 'Sunucu hatası oluştu. Lütfen daha sonra tekrar deneyin.';
+          return AppStrings.errorServerLong;
         }
-        return 'Bir hata oluştu (HTTP $code).';
+        return AppStrings.errorHttp(code);
       case DioExceptionType.cancel:
-        return 'İstek iptal edildi.';
+        return AppStrings.errorCancelled;
       default:
-        return 'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.';
+        return AppStrings.errorGeneric;
     }
   }
 
@@ -147,18 +150,41 @@ class ApiService {
     if (raw is Map) {
       return Map<String, dynamic>.from(raw);
     }
-    throw ApiException('Sunucudan beklenmeyen cevap alındı.');
+    throw ApiException(AppStrings.errorBadResponse);
   }
 
   List<Map<String, dynamic>> _readList(Object? data) {
     final raw = data is Map && data['data'] is List ? data['data'] : data;
     if (raw is! List) {
-      throw ApiException('Sunucudan beklenmeyen liste cevabı alındı.');
+      throw ApiException(AppStrings.errorBadList);
     }
     return raw.map((item) {
       if (item is Map) return Map<String, dynamic>.from(item);
-      throw ApiException('Sunucudan beklenmeyen liste elemanı alındı.');
+      throw ApiException(AppStrings.errorBadListItem);
     }).toList();
+  }
+
+  /// GET isteği; başarılı yanıtı önbelleğe yazar. Bağlantı yoksa veya yanıt
+  /// gelmezse önbellekteki son veriyi döndürür ve [ApiCache.offlineDataTime]'ı ayarlar.
+  Future<_CachedResponse> _get(String path,
+      {Map<String, dynamic>? queryParameters, bool allowCache = true}) async {
+    final key =
+        '${_session.companyCode}|${_session.personnelId}|$path|${jsonEncode(queryParameters ?? const {})}';
+    try {
+      final r = await _dio.get(path, queryParameters: queryParameters);
+      ApiCache.put(key, r.data);
+      ApiCache.offlineDataTime.value = null;
+      return _CachedResponse(r.data);
+    } on DioException catch (e) {
+      if (allowCache && e.response == null) {
+        final c = await ApiCache.get(key);
+        if (c != null) {
+          ApiCache.offlineDataTime.value = c.$2;
+          return _CachedResponse(c.$1);
+        }
+      }
+      rethrow;
+    }
   }
 
   // ══════════ AUTH ══════════
@@ -176,32 +202,32 @@ class ApiService {
   // ══════════ PATRON ══════════
 
   Future<DashboardSummary> getDashboardSummary({int? departmentId}) async {
-    final resp = await _dio.get(ApiConfig.dashboardSummary,
+    final resp = await _get(ApiConfig.dashboardSummary,
         queryParameters: _query({'department_id': departmentId}));
     return DashboardSummary.fromJson(_readMap(resp.data));
   }
 
   Future<List<PersonnelInfo>> getPersonnelList({int? departmentId}) async {
-    final resp = await _dio.get(ApiConfig.personnelList,
+    final resp = await _get(ApiConfig.personnelList,
         queryParameters: _query({'department_id': departmentId}));
     return _readList(resp.data).map(PersonnelInfo.fromJson).toList();
   }
 
   Future<List<Department>> getDepartments() async {
-    final resp = await _dio.get(ApiConfig.departmentList);
+    final resp = await _get(ApiConfig.departmentList);
     return _readList(resp.data).map(Department.fromJson).toList();
   }
 
   Future<List<LeaveRequest>> getPendingLeaveRequests(
       {String? type, String? status}) async {
-    final resp = await _dio.get(ApiConfig.pendingLeaveRequests,
+    final resp = await _get(ApiConfig.pendingLeaveRequests,
         queryParameters: _query({'type': type, 'status': status}));
     return _readList(resp.data).map(LeaveRequest.fromJson).toList();
   }
 
   Future<List<AdvanceRequest>> getPendingAdvanceRequests(
       {String? status}) async {
-    final resp = await _dio.get(ApiConfig.pendingAdvanceRequests,
+    final resp = await _get(ApiConfig.pendingAdvanceRequests,
         queryParameters: _query({'status': status}));
     return _readList(resp.data).map(AdvanceRequest.fromJson).toList();
   }
@@ -219,7 +245,7 @@ class ApiService {
   }
 
   Future<List<LateEarlyRecord>> getLateEarlyReport({String? date}) async {
-    final resp = await _dio.get(ApiConfig.lateEarlyReport,
+    final resp = await _get(ApiConfig.lateEarlyReport,
         queryParameters: _query({'date': date}));
     return _readList(resp.data).map(LateEarlyRecord.fromJson).toList();
   }
@@ -239,21 +265,23 @@ class ApiService {
 
   // ══════════ PERSONEL ══════════
 
-  Future<List<AttendanceRecord>> getDailyReport(int personnelId) async {
-    final resp = await _dio.get(ApiConfig.dailyReport,
-        queryParameters: {'personnel_id': personnelId});
+  /// [allowCache]: false ise bağlantı yokken önbellek kullanılmaz (kayıt doğrulama)
+  Future<List<AttendanceRecord>> getDailyReport(int personnelId,
+      {bool allowCache = true}) async {
+    final resp = await _get(ApiConfig.dailyReport,
+        queryParameters: {'personnel_id': personnelId}, allowCache: allowCache);
     return _readList(resp.data).map(AttendanceRecord.fromJson).toList();
   }
 
   Future<List<AttendanceRecord>> getWeeklyReport(int personnelId) async {
-    final resp = await _dio.get(ApiConfig.weeklyReport,
+    final resp = await _get(ApiConfig.weeklyReport,
         queryParameters: {'personnel_id': personnelId});
     return _readList(resp.data).map(AttendanceRecord.fromJson).toList();
   }
 
   Future<MonthlyOvertime> getMonthlyOvertime(
       int personnelId, String month) async {
-    final resp = await _dio.get(ApiConfig.monthlyOvertime,
+    final resp = await _get(ApiConfig.monthlyOvertime,
         queryParameters: {'personnel_id': personnelId, 'month': month});
     return MonthlyOvertime.fromJson(_readMap(resp.data));
   }
@@ -265,7 +293,7 @@ class ApiService {
   }
 
   Future<List<LeaveRequest>> getLeaveHistory(int personnelId) async {
-    final resp = await _dio.get(ApiConfig.leaveHistory,
+    final resp = await _get(ApiConfig.leaveHistory,
         queryParameters: {'personnel_id': personnelId});
     return _readList(resp.data).map(LeaveRequest.fromJson).toList();
   }
@@ -277,7 +305,7 @@ class ApiService {
   }
 
   Future<List<AdvanceRequest>> getAdvanceHistory(int personnelId) async {
-    final resp = await _dio.get(ApiConfig.advanceHistory,
+    final resp = await _get(ApiConfig.advanceHistory,
         queryParameters: {'personnel_id': personnelId});
     return _readList(resp.data).map(AdvanceRequest.fromJson).toList();
   }
@@ -292,4 +320,9 @@ class ApiService {
         await _dio.post(ApiConfig.qrCheckInOut, data: request.toJson());
     return CheckInOutResponse.fromJson(_readMap(resp.data));
   }
+}
+
+class _CachedResponse {
+  final Object? data;
+  _CachedResponse(this.data);
 }

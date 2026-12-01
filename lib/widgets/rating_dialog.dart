@@ -69,7 +69,7 @@ class _RatingDialogState extends State<_RatingDialog> {
     Navigator.of(context).pop();
     if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.ratingStoreOpenFailed)),
+        SnackBar(content: Text(AppStrings.ratingStoreOpenFailed)),
       );
     }
   }
@@ -85,7 +85,7 @@ class _RatingDialogState extends State<_RatingDialog> {
       child: AlertDialog(
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppDimens.cardRadius)),
-        title: const Column(mainAxisSize: MainAxisSize.min, children: [
+        title: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.star_rounded, color: AppColors.accent, size: 48),
           SizedBox(height: AppDimens.spacingSm),
           Text(AppStrings.ratingTitle,
@@ -95,7 +95,7 @@ class _RatingDialogState extends State<_RatingDialog> {
                   fontWeight: FontWeight.bold,
                   color: AppColors.textPrimary)),
         ]),
-        content: const Text(AppStrings.ratingMessage,
+        content: Text(AppStrings.ratingMessage,
             textAlign: TextAlign.center,
             style: TextStyle(
                 fontSize: AppDimens.textBody, color: AppColors.textSecondary)),
@@ -120,7 +120,7 @@ class _RatingDialogState extends State<_RatingDialog> {
                     height: 20,
                     child: CircularProgressIndicator(
                         strokeWidth: 2, color: AppColors.white))
-                : const Text(AppStrings.ratingRate),
+                : Text(AppStrings.ratingRate),
           ),
         ],
       ),

@@ -37,7 +37,7 @@ class _MonthlyOvertimeScreenState extends State<MonthlyOvertimeScreen> {
     final now = DateTime.now();
     _labels = List.generate(6, (i) {
       final d = DateTime(now.year, now.month - i);
-      return DateFormat('MMMM yyyy', 'tr_TR').format(d);
+      return DateFormat('MMMM yyyy', AppStrings.dateLocale).format(d);
     });
     _values = List.generate(6, (i) {
       final d = DateTime(now.year, now.month - i);
@@ -74,7 +74,7 @@ class _MonthlyOvertimeScreenState extends State<MonthlyOvertimeScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text(AppStrings.pdfFailed)));
+            .showSnackBar(SnackBar(content: Text(AppStrings.pdfFailed)));
       }
     }
   }
@@ -91,11 +91,11 @@ class _MonthlyOvertimeScreenState extends State<MonthlyOvertimeScreen> {
     final now = DateTime.now();
     final labels = List.generate(6, (i) {
       final d = DateTime(now.year, now.month - 5 + i);
-      return DateFormat('MMM', 'tr_TR').format(d);
+      return DateFormat('MMM', AppStrings.dateLocale).format(d);
     });
     return PdksCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text(AppStrings.chartSixMonths,
+        Text(AppStrings.chartSixMonths,
             style: TextStyle(
                 fontSize: AppDimens.textSubtitle,
                 fontWeight: FontWeight.bold,
@@ -109,7 +109,7 @@ class _MonthlyOvertimeScreenState extends State<MonthlyOvertimeScreen> {
           secondaryColor: AppColors.statusInfo,
         ),
         const SizedBox(height: AppDimens.spacingSm),
-        const ChartLegend(items: [
+        ChartLegend(items: [
           (AppColors.primary, AppStrings.statTotalHours),
           (AppColors.statusInfo, AppStrings.statOvertimeHours),
         ]),
@@ -153,7 +153,7 @@ class _MonthlyOvertimeScreenState extends State<MonthlyOvertimeScreen> {
                   const EdgeInsets.symmetric(horizontal: AppDimens.spacingSm),
               margin: const EdgeInsets.only(bottom: AppDimens.spacingMd),
               decoration: BoxDecoration(
-                  color: const Color(0xFFF5F5F5),
+                  color: AppColors.inputFill,
                   borderRadius: BorderRadius.circular(AppDimens.buttonRadius),
                   border: Border.all(color: AppColors.divider)),
               child: DropdownButtonHideUnderline(
@@ -179,7 +179,7 @@ class _MonthlyOvertimeScreenState extends State<MonthlyOvertimeScreen> {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                    const Text('Aylık Mesai Özeti',
+                    Text(AppStrings.monthlySummary,
                         style: TextStyle(
                             fontSize: AppDimens.textSubtitle,
                             fontWeight: FontWeight.bold,
@@ -247,7 +247,7 @@ class _StatBox extends StatelessWidget {
                 fontWeight: FontWeight.bold,
                 color: color)),
         Text(label,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: AppDimens.textCaption,
                 color: AppColors.textSecondary)),
       ]),

@@ -55,6 +55,8 @@
 	<string>Main</string>
 
 	<!-- ══════ İzin Açıklamaları ══════ -->
+	<key>NSFaceIDUsageDescription</key>
+	<string>Uygulama kilidini Face ID ile açabilmek için gereklidir.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>QR kod okutarak giriş/çıkış yapabilmek için kamera erişimi gereklidir.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

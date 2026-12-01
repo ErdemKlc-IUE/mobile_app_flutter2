@@ -172,7 +172,7 @@ class CheckInFlow {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const PopScope(
+      builder: (_) => PopScope(
         canPop: false,
         child: AlertDialog(
           content: Row(children: [
@@ -196,8 +196,8 @@ class CheckInFlow {
     // Sunucuya işlenmesi için kısa bir süre tanı
     await Future.delayed(const Duration(seconds: 2));
     try {
-      final records =
-          await apiService.getDailyReport(sessionManager.personnelId);
+      final records = await apiService
+          .getDailyReport(sessionManager.personnelId, allowCache: false);
       final today = PdksDate.today();
       final rec =
           records.where((r) => PdksDate.parseDay(r.date) == today).firstOrNull;

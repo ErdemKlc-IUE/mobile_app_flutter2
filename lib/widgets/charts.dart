@@ -46,7 +46,7 @@ class PdksBarChart extends StatelessWidget {
             drawVerticalLine: false,
             horizontalInterval: interval,
             getDrawingHorizontalLine: (_) =>
-                const FlLine(color: AppColors.divider, strokeWidth: 1),
+                FlLine(color: AppColors.divider, strokeWidth: 1),
           ),
           barTouchData: BarTouchData(
             touchTooltipData: BarTouchTooltipData(
@@ -73,7 +73,7 @@ class PdksBarChart extends StatelessWidget {
                 getTitlesWidget: (v, meta) => SideTitleWidget(
                   meta: meta,
                   child: Text(v.toStringAsFixed(0),
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 10, color: AppColors.textSecondary)),
                 ),
               ),
@@ -90,7 +90,7 @@ class PdksBarChart extends StatelessWidget {
                   return SideTitleWidget(
                     meta: meta,
                     child: Text(labels[i],
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 10, color: AppColors.textSecondary)),
                   );
                 },
@@ -139,7 +139,7 @@ class ChartLegend extends StatelessWidget {
                     color: c, borderRadius: BorderRadius.circular(2))),
             const SizedBox(width: 4),
             Text(t,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: AppDimens.textCaption,
                     color: AppColors.textSecondary)),
           ]),

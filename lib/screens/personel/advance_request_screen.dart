@@ -36,13 +36,13 @@ class _AdvanceRequestScreenState extends State<AdvanceRequestScreen>
         leading: IconButton(
             icon: const Icon(Icons.arrow_back_ios_new, size: 20),
             onPressed: () => Navigator.pop(context)),
-        title: const Text(AppStrings.titleAdvanceRequest),
+        title: Text(AppStrings.titleAdvanceRequest),
         bottom: TabBar(
             controller: _tab,
             labelColor: AppColors.white,
             unselectedLabelColor: AppColors.white.withValues(alpha: 0.7),
             indicatorColor: AppColors.white,
-            tabs: const [
+            tabs: [
               Tab(text: AppStrings.tabNewRequest),
               Tab(text: AppStrings.tabHistory)
             ]),
@@ -97,8 +97,7 @@ class _AdvFormState extends State<_AdvForm> {
       }
     } catch (e) {
       if (mounted) {
-        _msg(
-            'İşlem sırasında bir hata oluştu. Lütfen internet bağlantınızı kontrol edip tekrar deneyin.');
+        _msg(AppStrings.errorOperation);
       }
     } finally {
       if (mounted) {
@@ -114,7 +113,7 @@ class _AdvFormState extends State<_AdvForm> {
         child: PdksCard(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Avans Tutarı (₺)',
+          Text(AppStrings.advanceAmount,
               style: TextStyle(
                   fontSize: AppDimens.textCaption,
                   fontWeight: FontWeight.bold,
@@ -123,9 +122,9 @@ class _AdvFormState extends State<_AdvForm> {
           TextField(
               controller: _amtC,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(hintText: 'Tutar girin')),
+              decoration: InputDecoration(hintText: AppStrings.amountHint)),
           const SizedBox(height: AppDimens.spacingMd),
-          const Text('Açıklama',
+          Text(AppStrings.description,
               style: TextStyle(
                   fontSize: AppDimens.textCaption,
                   fontWeight: FontWeight.bold,
@@ -135,7 +134,7 @@ class _AdvFormState extends State<_AdvForm> {
               controller: _resC,
               maxLines: 3,
               decoration:
-                  const InputDecoration(hintText: 'Avans sebebinizi yazın')),
+                  InputDecoration(hintText: AppStrings.advanceReasonHint)),
           const SizedBox(height: AppDimens.spacingMd),
           SizedBox(
               width: double.infinity,
@@ -148,7 +147,7 @@ class _AdvFormState extends State<_AdvForm> {
                           height: 24,
                           child: CircularProgressIndicator(
                               strokeWidth: 2, color: AppColors.white))
-                      : const Text('TALEP GÖNDER'))),
+                      : Text(AppStrings.submitRequest))),
         ])));
   }
 }
@@ -192,7 +191,7 @@ class _AdvHistState extends State<_AdvHist> {
     }
     if (_error != null) return ErrorState(message: _error!, onRetry: _load);
     if (_items.isEmpty) {
-      return const EmptyState(message: AppStrings.advanceHistoryEmpty);
+      return EmptyState(message: AppStrings.advanceHistoryEmpty);
     }
     return ListView.builder(
         padding: const EdgeInsets.all(AppDimens.spacingSm),
@@ -217,7 +216,7 @@ class _AdvHistState extends State<_AdvHist> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                     Text('₺${it.amount.toStringAsFixed(2)}',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: AppDimens.textBody,
                             fontWeight: FontWeight.bold,
                             color: AppColors.textPrimary)),
@@ -225,12 +224,12 @@ class _AdvHistState extends State<_AdvHist> {
                       Text(it.reason!,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: AppDimens.textCaption,
                               color: AppColors.textSecondary)),
-                    Text('Talep: ${it.requestDate ?? '-'}',
-                        style: const TextStyle(
-                            fontSize: 11, color: AppColors.textHint)),
+                    Text(AppStrings.requestDateLabel(it.requestDate ?? '-'),
+                        style:
+                            TextStyle(fontSize: 11, color: AppColors.textHint)),
                   ])),
               StatusBadge(status: it.status),
             ]),

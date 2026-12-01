@@ -74,6 +74,12 @@ class BackgroundService {
     if (!session.isLoggedIn) return;
     final api = ApiService(session);
     final settings = await AppSettings.load();
+    // Bildirim metinleri kullanıcının seçtiği dilde olsun
+    final lang = settings.language;
+    AppStrings.isEnglish = lang == 'en' ||
+        (lang == 'system' &&
+            WidgetsBinding.instance.platformDispatcher.locale.languageCode !=
+                'tr');
 
     if (session.isPatron) {
       if (settings.requestNotifications) {

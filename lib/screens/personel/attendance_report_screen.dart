@@ -78,7 +78,7 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen>
             labelColor: AppColors.white,
             unselectedLabelColor: AppColors.white.withValues(alpha: 0.7),
             indicatorColor: AppColors.white,
-            tabs: const [
+            tabs: [
               Tab(text: AppStrings.tabDaily),
               Tab(text: AppStrings.tabWeekly)
             ]),
@@ -92,7 +92,7 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen>
               : _error != null
                   ? ErrorState(message: _error!, onRetry: _load)
                   : _records.isEmpty
-                      ? const EmptyState(message: 'Kayıt bulunamadı')
+                      ? EmptyState(message: AppStrings.noRecords)
                       : ListView.builder(
                           padding: const EdgeInsets.all(AppDimens.spacingSm),
                           itemCount: _records.length + (_showChart ? 1 : 0),
@@ -115,7 +115,7 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen>
     final recs = _records.reversed.toList(); // eskiden yeniye
     return PdksCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text(AppStrings.chartWeekHours,
+        Text(AppStrings.chartWeekHours,
             style: TextStyle(
                 fontSize: AppDimens.textSubtitle,
                 fontWeight: FontWeight.bold,
@@ -137,7 +137,7 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen>
               .toList(),
         ),
         const SizedBox(height: AppDimens.spacingSm),
-        const ChartLegend(items: [
+        ChartLegend(items: [
           (AppColors.primary, AppStrings.pdfWork),
           (AppColors.statusInfo, AppStrings.pdfOvertime),
         ]),
@@ -154,7 +154,7 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen>
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text(AppStrings.pdfFailed)));
+            .showSnackBar(SnackBar(content: Text(AppStrings.pdfFailed)));
       }
     }
   }
@@ -195,8 +195,8 @@ class _AttItem extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                       color: AppColors.primary)),
               Text(r.dayName ?? '',
-                  style: const TextStyle(
-                      fontSize: 10, color: AppColors.textSecondary)),
+                  style:
+                      TextStyle(fontSize: 10, color: AppColors.textSecondary)),
             ])),
         Container(
             width: 1,
@@ -209,21 +209,21 @@ class _AttItem extends StatelessWidget {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Text('Giriş: ',
+            Text(AppStrings.reportIn,
                 style: TextStyle(
                     fontSize: AppDimens.textCaption,
                     color: AppColors.textHint)),
             Text(r.checkIn ?? '--:--',
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: AppDimens.textBody,
                     fontWeight: FontWeight.bold,
                     color: AppColors.textPrimary)),
-            const Text('  Çıkış: ',
+            Text(AppStrings.reportOut,
                 style: TextStyle(
                     fontSize: AppDimens.textCaption,
                     color: AppColors.textHint)),
             Text(r.checkOut ?? '--:--',
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: AppDimens.textBody,
                     fontWeight: FontWeight.bold,
                     color: AppColors.textPrimary)),
@@ -231,10 +231,10 @@ class _AttItem extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
               r.overtimeHours != null && r.overtimeHours!.isNotEmpty
-                  ? 'Çalışma: ${r.workHours ?? '-'} | Mesai: ${r.overtimeHours}'
-                  : 'Çalışma: ${r.workHours ?? '-'}',
-              style: const TextStyle(
-                  fontSize: 11, color: AppColors.textSecondary)),
+                  ? AppStrings.workOvertimeSummary(
+                      r.workHours ?? '-', r.overtimeHours!)
+                  : AppStrings.workSummary(r.workHours ?? '-'),
+              style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
         ])),
         StatusBadge(status: r.status),
       ]),

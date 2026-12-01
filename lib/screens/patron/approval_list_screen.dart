@@ -36,7 +36,7 @@ class _ApprovalListScreenState extends State<ApprovalListScreen>
       case LeaveType.advance:
         return AppStrings.titleAdvanceApproval;
       default:
-        return 'Talepler';
+        return AppStrings.requestsGeneric;
     }
   }
 
@@ -131,7 +131,7 @@ class _ApprovalListScreenState extends State<ApprovalListScreen>
             unselectedLabelColor: AppColors.white.withValues(alpha: 0.7),
             indicatorColor: AppColors.white,
             labelStyle: const TextStyle(fontSize: 13),
-            tabs: const [
+            tabs: [
               Tab(text: AppStrings.tabPending),
               Tab(text: AppStrings.tabApproved),
               Tab(text: AppStrings.tabRejected)
@@ -207,7 +207,7 @@ class LeaveApprovalItem extends StatelessWidget {
         Row(children: [
           Expanded(
               child: Text(it.personnelName ?? '-',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: AppDimens.textSubtitle,
                       fontWeight: FontWeight.bold,
                       color: AppColors.textPrimary))),
@@ -224,7 +224,7 @@ class LeaveApprovalItem extends StatelessWidget {
         ]),
         const SizedBox(height: 2),
         Text(it.department ?? '',
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: AppDimens.textCaption,
                 color: AppColors.textSecondary)),
         const Divider(height: AppDimens.spacingMd * 2),
@@ -234,10 +234,10 @@ class LeaveApprovalItem extends StatelessWidget {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                const Text('Başlangıç',
+                Text(AppStrings.labelStart,
                     style: TextStyle(fontSize: 11, color: AppColors.textHint)),
                 Text(it.startDate ?? '-',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: AppDimens.textBody,
                         fontWeight: FontWeight.bold,
                         color: AppColors.textPrimary)),
@@ -246,19 +246,21 @@ class LeaveApprovalItem extends StatelessWidget {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                const Text('Bitiş',
+                Text(AppStrings.labelEnd,
                     style: TextStyle(fontSize: 11, color: AppColors.textHint)),
                 Text(it.endDate ?? '-',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: AppDimens.textBody,
                         fontWeight: FontWeight.bold,
                         color: AppColors.textPrimary)),
               ])),
           if (it.leaveType == LeaveType.annual)
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              const Text('Kalan Hak',
+              Text(AppStrings.labelRemaining,
                   style: TextStyle(fontSize: 11, color: AppColors.textHint)),
-              Text('${it.remainingDays.toStringAsFixed(0)} gün',
+              Text(
+                  AppStrings.remainingDaysShort(
+                      it.remainingDays.toStringAsFixed(0)),
                   style: const TextStyle(
                       fontSize: AppDimens.textBody,
                       fontWeight: FontWeight.bold,
@@ -268,8 +270,8 @@ class LeaveApprovalItem extends StatelessWidget {
         if (it.reason != null && it.reason != '-' && it.reason!.isNotEmpty)
           Padding(
               padding: const EdgeInsets.only(top: AppDimens.spacingSm),
-              child: Text('Sebep: ${it.reason}',
-                  style: const TextStyle(
+              child: Text(AppStrings.reasonLabel(it.reason!),
+                  style: TextStyle(
                       fontSize: AppDimens.textCaption,
                       color: AppColors.textSecondary))),
         if (show)
@@ -286,7 +288,7 @@ class LeaveApprovalItem extends StatelessWidget {
                               horizontal: AppDimens.spacingMd)),
                       onPressed: () => onAction(it.id ?? '', RequestType.leave,
                           ApprovalAction.reject, idx),
-                      child: const Text('REDDET',
+                      child: Text(AppStrings.btnRejectUpper,
                           style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
@@ -303,7 +305,7 @@ class LeaveApprovalItem extends StatelessWidget {
                               horizontal: AppDimens.spacingMd)),
                       onPressed: () => onAction(it.id ?? '', RequestType.leave,
                           ApprovalAction.approve, idx),
-                      child: const Text('ONAYLA',
+                      child: Text(AppStrings.btnApproveUpper,
                           style: TextStyle(
                               fontSize: 12, fontWeight: FontWeight.bold)),
                     )),
@@ -344,7 +346,7 @@ class AdvanceApprovalItem extends StatelessWidget {
         Row(children: [
           Expanded(
               child: Text(it.personnelName ?? '-',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: AppDimens.textSubtitle,
                       fontWeight: FontWeight.bold,
                       color: AppColors.textPrimary))),
@@ -356,18 +358,18 @@ class AdvanceApprovalItem extends StatelessWidget {
         ]),
         const SizedBox(height: 2),
         Text(it.department ?? '',
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: AppDimens.textCaption,
                 color: AppColors.textSecondary)),
         const SizedBox(height: 4),
-        Text('Talep: ${it.requestDate ?? '-'}',
-            style: const TextStyle(
+        Text(AppStrings.requestDateLabel(it.requestDate ?? '-'),
+            style: TextStyle(
                 fontSize: AppDimens.textCaption, color: AppColors.textHint)),
         if (it.reason != null && it.reason != '-' && it.reason!.isNotEmpty)
           Padding(
               padding: const EdgeInsets.only(top: AppDimens.spacingSm),
               child: Text(it.reason!,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: AppDimens.textCaption,
                       color: AppColors.textSecondary))),
         if (show)
@@ -384,7 +386,7 @@ class AdvanceApprovalItem extends StatelessWidget {
                               horizontal: AppDimens.spacingMd)),
                       onPressed: () => onAction(it.id ?? '',
                           RequestType.advance, ApprovalAction.reject, idx),
-                      child: const Text('REDDET',
+                      child: Text(AppStrings.btnRejectUpper,
                           style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
@@ -401,7 +403,7 @@ class AdvanceApprovalItem extends StatelessWidget {
                               horizontal: AppDimens.spacingMd)),
                       onPressed: () => onAction(it.id ?? '',
                           RequestType.advance, ApprovalAction.approve, idx),
-                      child: const Text('ONAYLA',
+                      child: Text(AppStrings.btnApproveUpper,
                           style: TextStyle(
                               fontSize: 12, fontWeight: FontWeight.bold)),
                     )),

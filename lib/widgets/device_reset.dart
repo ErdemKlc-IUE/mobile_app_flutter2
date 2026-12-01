@@ -11,15 +11,15 @@ Future<void> confirmDeviceReset(BuildContext context, PersonnelInfo p) async {
   final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-            title: const Text(AppStrings.deviceResetOption),
+            title: Text(AppStrings.deviceResetOption),
             content: Text(AppStrings.deviceResetMessage(p.name)),
             actions: [
               TextButton(
                   onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text(AppStrings.btnCancel)),
+                  child: Text(AppStrings.btnCancel)),
               TextButton(
                   onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text(AppStrings.btnReset,
+                  child: Text(AppStrings.btnReset,
                       style: TextStyle(color: AppColors.statusDanger))),
             ],
           ));

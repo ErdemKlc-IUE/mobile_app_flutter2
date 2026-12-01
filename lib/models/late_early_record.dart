@@ -1,4 +1,5 @@
 import '../constants/app_constants.dart';
+import '../constants/app_strings.dart';
 
 class LateEarlyRecord {
   final String? personnelName, department, scheduledTime, actualTime, date;
@@ -17,13 +18,13 @@ class LateEarlyRecord {
   String get typeDisplay {
     switch (type) {
       case OvertimeType.overtime:
-        return 'Fazla Mesai';
+        return AppStrings.typeOvertime;
       case OvertimeType.undertime:
-        return 'Eksik Mesai';
+        return AppStrings.typeUndertime;
       case AttendanceStatus.late:
-        return 'Gec Geldi';
+        return AppStrings.typeLate;
       case AttendanceStatus.early:
-        return 'Erken Cikti';
+        return AppStrings.typeEarly;
       default:
         return type;
     }

@@ -33,13 +33,13 @@ class ModuleSelectionScreen extends StatelessWidget {
               children: [
                 // Başlık
                 const SizedBox(height: 40),
-                const Text('OnlinePDKS',
+                Text(AppStrings.appName,
                     style: TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
                         color: AppColors.white)),
                 const SizedBox(height: 8),
-                Text('Personel Devam Kontrol Sistemi',
+                Text(AppStrings.appSubtitle,
                     style: TextStyle(
                         fontSize: AppDimens.textBody,
                         color: AppColors.white.withValues(alpha: 0.8))),
@@ -54,16 +54,16 @@ class ModuleSelectionScreen extends StatelessWidget {
                     // Patron Kartı
                     _ModuleCard(
                       icon: Icons.settings,
-                      title: 'Patron Modülü',
-                      subtitle: 'Personel takip, onay ve raporlama',
+                      title: AppStrings.modulePatron,
+                      subtitle: AppStrings.modulePatronSubtitle,
                       onTap: () => _go(context, ModuleType.patron),
                     ),
                     const SizedBox(height: AppDimens.spacingMd),
                     // Personel Kartı
                     _ModuleCard(
                       icon: Icons.calendar_today,
-                      title: 'Personel Modülü',
-                      subtitle: 'Giriş-çıkış, izin talebi ve mesai',
+                      title: AppStrings.modulePersonel,
+                      subtitle: AppStrings.modulePersonelSubtitle,
                       onTap: () => _go(context, ModuleType.personel),
                     ),
                   ]),
@@ -81,7 +81,7 @@ class ModuleSelectionScreen extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppDimens.spacingMd),
                   child: Text(AppStrings.versionLabel(appVersion),
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: AppDimens.textCaption,
                           color: AppColors.textHint)),
                 ),
@@ -140,13 +140,13 @@ class _ModuleCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(title,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: AppDimens.textSubtitle,
                               fontWeight: FontWeight.bold,
                               color: AppColors.textPrimary)),
                       const SizedBox(height: 4),
                       Text(subtitle,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: AppDimens.textCaption,
                               color: AppColors.textSecondary)),
                     ]),

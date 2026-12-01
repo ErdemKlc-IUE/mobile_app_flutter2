@@ -10,6 +10,9 @@ class AppSettings {
   static const _kReminderOutTime = 'set_reminder_out_time';
   static const _kReminderDays = 'set_reminder_days';
   static const _kNotifAsked = 'set_notif_permission_asked';
+  static const _kBiometric = 'set_biometric_lock';
+  static const _kTheme = 'set_theme_mode';
+  static const _kLanguage = 'set_language';
 
   final SharedPreferences prefs;
   AppSettings(this.prefs);
@@ -51,6 +54,34 @@ class AppSettings {
   /// Bildirim izni bir kez soruldu mu (her açılışta sormamak için)
   bool get notificationPermissionAsked => prefs.getBool(_kNotifAsked) ?? false;
   set notificationPermissionAsked(bool v) => prefs.setBool(_kNotifAsked, v);
+
+  /// Biyometrik uygulama kilidi
+  bool get biometricLock => prefs.getBool(_kBiometric) ?? false;
+  set biometricLock(bool v) => prefs.setBool(_kBiometric, v);
+
+  /// Tema: system / light / dark
+  ThemeMode get themeMode {
+    switch (prefs.getString(_kTheme)) {
+      case 'light':
+        return ThemeMode.light;
+      case 'dark':
+        return ThemeMode.dark;
+      default:
+        return ThemeMode.system;
+    }
+  }
+
+  set themeMode(ThemeMode m) => prefs.setString(
+      _kTheme,
+      m == ThemeMode.light
+          ? 'light'
+          : m == ThemeMode.dark
+              ? 'dark'
+              : 'system');
+
+  /// Dil: 'system', 'tr' veya 'en'
+  String get language => prefs.getString(_kLanguage) ?? 'system';
+  set language(String v) => prefs.setString(_kLanguage, v);
 
   static String _fmt(TimeOfDay t) =>
       '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';

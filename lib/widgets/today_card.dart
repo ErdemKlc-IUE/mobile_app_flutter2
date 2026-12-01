@@ -6,6 +6,7 @@ import '../constants/app_strings.dart';
 import '../constants/app_theme.dart';
 import '../main.dart';
 import '../models/attendance_record.dart';
+import '../services/home_widget_service.dart';
 import '../utils/date_utils.dart';
 
 /// Personel ana ekranındaki "Bugün" kartı: giriş/çıkış saati, içeride/dışarıda
@@ -55,6 +56,7 @@ class TodayCardState extends State<TodayCard> with WidgetsBindingObserver {
       final list = await apiService.getDailyReport(sessionManager.personnelId);
       final today = PdksDate.today();
       _rec = list.where((r) => PdksDate.parseDay(r.date) == today).firstOrNull;
+      HomeWidgetService.showPersonel(_rec);
     } catch (e) {
       _error = apiErrorMessage(e);
     }
@@ -106,7 +108,7 @@ class TodayCardState extends State<TodayCard> with WidgetsBindingObserver {
             Row(children: [
               Container(width: 4, height: 22, color: AppColors.primary),
               const SizedBox(width: AppDimens.spacingSm),
-              const Expanded(
+              Expanded(
                 child: Text(AppStrings.todayTitle,
                     style: TextStyle(
                         fontSize: AppDimens.textSubtitle,
@@ -160,7 +162,7 @@ class TodayCardState extends State<TodayCard> with WidgetsBindingObserver {
                     highlight: inside),
               ]),
             if (!_loading && _rec == null && _error == null)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: AppDimens.spacingXs),
                 child: Text(AppStrings.todayNoRecord,
                     style: TextStyle(
@@ -181,8 +183,7 @@ class TodayCardState extends State<TodayCard> with WidgetsBindingObserver {
   Widget _cell(String label, String value, {bool highlight = false}) {
     return Expanded(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label,
-            style: const TextStyle(fontSize: 11, color: AppColors.textHint)),
+        Text(label, style: TextStyle(fontSize: 11, color: AppColors.textHint)),
         const SizedBox(height: 2),
         Text(value,
             style: TextStyle(

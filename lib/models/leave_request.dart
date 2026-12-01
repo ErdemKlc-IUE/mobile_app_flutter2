@@ -1,4 +1,5 @@
 import '../constants/app_constants.dart';
+import '../constants/app_strings.dart';
 
 class LeaveRequest {
   final String? id,
@@ -35,11 +36,11 @@ class LeaveRequest {
   String get leaveTypeDisplay {
     switch (leaveType) {
       case LeaveType.annual:
-        return 'Yillik Izin';
+        return AppStrings.leaveAnnual;
       case LeaveType.daily:
-        return 'Gunluk Izin';
+        return AppStrings.leaveDaily;
       case LeaveType.hourly:
-        return 'Saatlik Izin';
+        return AppStrings.leaveHourly;
       default:
         return leaveType;
     }

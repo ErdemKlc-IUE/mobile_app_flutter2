@@ -4,6 +4,7 @@ import '../../constants/app_theme.dart';
 import '../../constants/app_strings.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/rating_dialog.dart';
+import '../../services/update_service.dart';
 import '../../widgets/today_card.dart';
 import '../../widgets/notification_bell.dart';
 import '../settings_screen.dart';
@@ -31,6 +32,7 @@ class _PersonelDashboardScreenState extends State<PersonelDashboardScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await maybeAskNotificationPermission();
       if (mounted) maybeShowRatingDialog(context);
+      if (mounted) UpdateService.checkAndPrompt(context);
     });
   }
 
@@ -53,8 +55,8 @@ class _PersonelDashboardScreenState extends State<PersonelDashboardScreen> {
                     padding: const EdgeInsets.only(
                         left: AppDimens.spacingMd, right: AppDimens.spacingXs),
                     child: Row(children: [
-                      const Expanded(
-                          child: Text('Personel Paneli',
+                      Expanded(
+                          child: Text(AppStrings.personelPanel,
                               style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
@@ -80,7 +82,7 @@ class _PersonelDashboardScreenState extends State<PersonelDashboardScreen> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(AppStrings.welcome(sessionManager.personnelName),
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: AppDimens.textSubtitle,
                         fontWeight: FontWeight.bold,
                         color: AppColors.textPrimary)),
@@ -103,7 +105,7 @@ class _PersonelDashboardScreenState extends State<PersonelDashboardScreen> {
                         child: _BigActionCard(
                       color: AppColors.primary,
                       icon: Icons.my_location,
-                      label: 'Konum ile\nGiriş/Çıkış',
+                      label: AppStrings.cardLocation,
                       onTap: () =>
                           _goCheckIn(context, const LocationCheckInScreen()),
                     )),
@@ -113,7 +115,7 @@ class _PersonelDashboardScreenState extends State<PersonelDashboardScreen> {
                         child: _BigActionCard(
                       color: AppColors.primaryDark,
                       icon: Icons.camera_alt,
-                      label: 'QR + Konum\nGiriş/Çıkış',
+                      label: AppStrings.cardQr,
                       onTap: () => _goCheckIn(context, const QrCheckInScreen()),
                     )),
                   ]),
@@ -122,26 +124,26 @@ class _PersonelDashboardScreenState extends State<PersonelDashboardScreen> {
                   // ═══ MENÜ KARTLARI — sol renkli çizgi ═══
                   MenuCard(
                     accentColor: AppColors.statusInfo,
-                    title: 'Giriş-Çıkış Raporu',
-                    subtitle: 'Günlük ve haftalık giriş-çıkış bilgileri',
+                    title: AppStrings.titleAttendanceReport,
+                    subtitle: AppStrings.menuAttendanceSub,
                     onTap: () => _go(context, const AttendanceReportScreen()),
                   ),
                   MenuCard(
                     accentColor: AppColors.statusSuccess,
-                    title: 'İzin Talebi',
-                    subtitle: 'İzin talebi oluştur ve sonuçları görüntüle',
+                    title: AppStrings.titleLeaveRequest,
+                    subtitle: AppStrings.menuLeaveSub,
                     onTap: () => _go(context, const LeaveRequestScreen()),
                   ),
                   MenuCard(
                     accentColor: AppColors.accent,
-                    title: 'Avans Talebi',
-                    subtitle: 'Avans talebi oluştur ve sonuçları görüntüle',
+                    title: AppStrings.titleAdvanceRequest,
+                    subtitle: AppStrings.menuAdvanceSub,
                     onTap: () => _go(context, const AdvanceRequestScreen()),
                   ),
                   MenuCard(
                     accentColor: AppColors.statusWarning,
-                    title: 'Aylık Mesai Bilgisi',
-                    subtitle: 'Aylık toplam çalışma ve mesai saatleri',
+                    title: AppStrings.titleMonthlyOvertime,
+                    subtitle: AppStrings.menuOvertimeSub,
                     onTap: () => _go(context, const MonthlyOvertimeScreen()),
                   ),
                   const SizedBox(height: AppDimens.spacingLg),

@@ -8,6 +8,8 @@ import '../../models/department.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/rating_dialog.dart';
 import '../../services/background_service.dart';
+import '../../services/home_widget_service.dart';
+import '../../services/update_service.dart';
 import '../../widgets/notification_bell.dart';
 import '../module_selection_screen.dart';
 import '../settings_screen.dart';
@@ -41,6 +43,7 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await maybeAskNotificationPermission();
       if (mounted) maybeShowRatingDialog(context);
+      if (mounted) UpdateService.checkAndPrompt(context);
     });
   }
 
@@ -83,9 +86,8 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text(
-              '${AppStrings.puantajFailed}. Lütfen internet bağlantınızı kontrol edip tekrar deneyin.'),
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(AppStrings.puantajFailedLong),
           backgroundColor: AppColors.statusDanger,
         ));
       }
@@ -98,6 +100,7 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
     try {
       _summary =
           await apiService.getDashboardSummary(departmentId: _selectedDeptId);
+      if (_selectedDeptId == null) HomeWidgetService.showPatron(_summary);
     } catch (e) {
       _error = apiErrorMessage(e);
     }
@@ -153,8 +156,8 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
                   padding: const EdgeInsets.symmetric(
                       horizontal: AppDimens.spacingMd),
                   child: Row(children: [
-                    const Expanded(
-                        child: Text('Patron Paneli',
+                    Expanded(
+                        child: Text(AppStrings.patronPanel,
                             style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
@@ -167,7 +170,7 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
                                 strokeWidth: 2, color: AppColors.white))
                         : GestureDetector(
                             onTap: _calculatePuantaj,
-                            child: const Tooltip(
+                            child: Tooltip(
                                 message: AppStrings.puantajTitle,
                                 child: Icon(Icons.refresh,
                                     color: AppColors.white)),
@@ -196,7 +199,7 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
               alignment: Alignment.centerLeft,
               child: Text(
                 AppStrings.welcome(sessionManager.personnelName),
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: AppDimens.textSubtitle,
                     fontWeight: FontWeight.bold,
                     color: AppColors.textPrimary),
@@ -256,13 +259,13 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
         Row(children: [
           Container(width: 4, height: 24, color: AppColors.primary),
           const SizedBox(width: AppDimens.spacingSm),
-          const Expanded(
-              child: Text('Personel Bilgi Kartı',
+          Expanded(
+              child: Text(AppStrings.personnelInfoCard,
                   style: TextStyle(
                       fontSize: AppDimens.textSubtitle,
                       fontWeight: FontWeight.bold,
                       color: AppColors.textPrimary))),
-          const Icon(Icons.arrow_drop_down, color: AppColors.textSecondary),
+          Icon(Icons.arrow_drop_down, color: AppColors.textSecondary),
         ]),
         const SizedBox(height: AppDimens.spacingSm),
 
@@ -276,27 +279,27 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
           childAspectRatio: 1.3,
           children: [
             SummaryBox(
-                label: 'Mevcut',
+                label: AppStrings.sumTotal,
                 value: '${_summary.totalCount}',
                 valueColor: AppColors.statusInfo),
             SummaryBox(
-                label: 'Aktif',
+                label: AppStrings.sumActive,
                 value: '${_summary.activeCount}',
                 valueColor: AppColors.statusSuccess),
             SummaryBox(
-                label: 'İzinli',
+                label: AppStrings.sumOnLeave,
                 value: '${_summary.onLeaveCount}',
                 valueColor: AppColors.accent),
             SummaryBox(
-                label: 'Devamsız',
+                label: AppStrings.sumAbsent,
                 value: '${_summary.absentCount}',
                 valueColor: AppColors.statusDanger),
             SummaryBox(
-                label: 'Geç Gelen',
+                label: AppStrings.sumLateArrived,
                 value: '${_summary.lateCount}',
                 valueColor: AppColors.statusWarning),
             SummaryBox(
-                label: 'Erken Çıkan',
+                label: AppStrings.sumEarly,
                 value: '${_summary.earlyLeaveCount}',
                 valueColor: AppColors.statusEarly),
           ],
@@ -320,7 +323,7 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
           height: 40,
           padding: const EdgeInsets.symmetric(horizontal: AppDimens.spacingSm),
           decoration: BoxDecoration(
-            color: const Color(0xFFF5F5F5),
+            color: AppColors.inputFill,
             borderRadius: BorderRadius.circular(AppDimens.buttonRadius),
             border: Border.all(color: AppColors.divider),
           ),
@@ -328,10 +331,10 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
             child: DropdownButton<int?>(
               isExpanded: true,
               value: _selectedDeptId,
-              hint: const Text(AppStrings.allDepartments,
+              hint: Text(AppStrings.allDepartments,
                   style: TextStyle(fontSize: AppDimens.textBody)),
               items: [
-                const DropdownMenuItem<int?>(
+                DropdownMenuItem<int?>(
                     value: null, child: Text(AppStrings.allDepartments)),
                 ..._depts.map((d) =>
                     DropdownMenuItem<int?>(value: d.id, child: Text(d.name))),
@@ -353,8 +356,8 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
         Row(children: [
           Container(width: 4, height: 24, color: AppColors.accent),
           const SizedBox(width: AppDimens.spacingSm),
-          const Expanded(
-              child: Text('Onay Bekleyenler',
+          Expanded(
+              child: Text(AppStrings.pendingApprovals,
                   style: TextStyle(
                       fontSize: AppDimens.textSubtitle,
                       fontWeight: FontWeight.bold,
@@ -375,19 +378,19 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
           childAspectRatio: 1.8,
           children: [
             _ApprovalMiniCard(
-                label: 'Yıllık İzin',
+                label: AppStrings.leaveAnnual,
                 count: _annualC,
                 onTap: () => _openApproval(LeaveType.annual)),
             _ApprovalMiniCard(
-                label: 'Günlük İzin',
+                label: AppStrings.leaveDaily,
                 count: _dailyC,
                 onTap: () => _openApproval(LeaveType.daily)),
             _ApprovalMiniCard(
-                label: 'Saatlik İzin',
+                label: AppStrings.leaveHourly,
                 count: _hourlyC,
                 onTap: () => _openApproval(LeaveType.hourly)),
             _ApprovalMiniCard(
-                label: 'Avans',
+                label: AppStrings.kindAdvance,
                 count: _advanceC,
                 onTap: () => _openApproval(LeaveType.advance)),
           ],
@@ -404,8 +407,8 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
         Row(children: [
           Container(width: 4, height: 24, color: AppColors.statusWarning),
           const SizedBox(width: AppDimens.spacingSm),
-          const Expanded(
-              child: Text('Dünkü Fazla Mesai / Eksik Mesai',
+          Expanded(
+              child: Text(AppStrings.yesterdayOvertime,
                   style: TextStyle(
                       fontSize: AppDimens.textSubtitle,
                       fontWeight: FontWeight.bold,
@@ -425,7 +428,7 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
                       color: AppColors.statusSuccess)),
-              const Text('Fazla Mesai',
+              Text(AppStrings.typeOvertime,
                   style: TextStyle(
                       fontSize: AppDimens.textCaption,
                       color: AppColors.textSecondary)),
@@ -444,7 +447,7 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
                       color: AppColors.statusEarly)),
-              const Text('Eksik Mesai',
+              Text(AppStrings.typeUndertime,
                   style: TextStyle(
                       fontSize: AppDimens.textCaption,
                       color: AppColors.textSecondary)),
@@ -452,7 +455,7 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
           )),
         ]),
         const SizedBox(height: AppDimens.spacingSm),
-        const Text('Detaylar için dokunun →',
+        Text(AppStrings.tapForDetails,
             style: TextStyle(
                 fontSize: AppDimens.textCaption, color: AppColors.primary)),
       ]),
@@ -477,12 +480,12 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
     showDialog(
         context: context,
         builder: (_) => AlertDialog(
-              title: const Text(AppStrings.logoutTitle),
-              content: const Text(AppStrings.logoutMessage),
+              title: Text(AppStrings.logoutTitle),
+              content: Text(AppStrings.logoutMessage),
               actions: [
                 TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text(AppStrings.btnCancel)),
+                    child: Text(AppStrings.btnCancel)),
                 TextButton(
                     onPressed: () async {
                       await sessionManager.logoutPatron();
@@ -495,7 +498,7 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
                             (_) => false);
                       }
                     },
-                    child: const Text(AppStrings.btnYes)),
+                    child: Text(AppStrings.btnYes)),
               ],
             ));
   }
@@ -528,8 +531,7 @@ class _ApprovalMiniCard extends StatelessWidget {
                     color: AppColors.primary)),
             Text(label,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                    fontSize: 11, color: AppColors.textSecondary)),
+                style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
           ]),
         ),
       ),

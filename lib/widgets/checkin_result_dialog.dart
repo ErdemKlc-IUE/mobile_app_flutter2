@@ -58,10 +58,10 @@ Future<bool> showCheckinConfirmDialog(BuildContext context,
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(AppStrings.btnCancel)),
+            child: Text(AppStrings.btnCancel)),
         FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(AppStrings.checkinConfirmProceed)),
+            child: Text(AppStrings.checkinConfirmProceed)),
       ],
     ),
   );
@@ -80,8 +80,7 @@ Future<void> showCheckinInfoDialog(BuildContext context,
       content: Text(message, textAlign: TextAlign.center),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text(AppStrings.btnOk)),
+            onPressed: () => Navigator.pop(ctx), child: Text(AppStrings.btnOk)),
       ],
     ),
   );
@@ -139,7 +138,7 @@ class _CheckinResultDialog extends StatelessWidget {
         child: FilledButton(
           style: FilledButton.styleFrom(backgroundColor: color),
           onPressed: () => Navigator.pop(context, CheckinDialogChoice.ok),
-          child: const Text(AppStrings.btnOk),
+          child: Text(AppStrings.btnOk),
         ),
       ));
     } else {
@@ -147,15 +146,15 @@ class _CheckinResultDialog extends StatelessWidget {
         actions.add(TextButton(
             onPressed: () =>
                 Navigator.pop(context, CheckinDialogChoice.openReport),
-            child: const Text(AppStrings.checkinOpenReport)));
+            child: Text(AppStrings.checkinOpenReport)));
       }
       actions.add(TextButton(
           onPressed: () => Navigator.pop(context, CheckinDialogChoice.close),
-          child: const Text(AppStrings.btnClose)));
+          child: Text(AppStrings.btnClose)));
       if (canRetry) {
         actions.add(FilledButton(
             onPressed: () => Navigator.pop(context, CheckinDialogChoice.retry),
-            child: const Text(AppStrings.btnRetry)));
+            child: Text(AppStrings.btnRetry)));
       }
     }
 
@@ -177,25 +176,25 @@ class _CheckinResultDialog extends StatelessWidget {
         if (success) ...[
           const SizedBox(height: AppDimens.spacingSm),
           Text(shownTime,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 40,
                   fontWeight: FontWeight.bold,
                   color: AppColors.textPrimary)),
           Text(date,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: AppDimens.textBody,
                   color: AppColors.textSecondary)),
           if (personName != null && personName!.isNotEmpty) ...[
             const SizedBox(height: AppDimens.spacingXs),
             Text(personName!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: AppDimens.textBody,
                     fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary)),
           ],
           if (verified)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: AppDimens.spacingSm),
               child: Text(AppStrings.checkinVerifiedNote,
                   textAlign: TextAlign.center,
@@ -208,7 +207,7 @@ class _CheckinResultDialog extends StatelessWidget {
           const SizedBox(height: AppDimens.spacingSm),
           Text(message!,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: AppDimens.textBody,
                   color: AppColors.textSecondary)),
         ],

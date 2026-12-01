@@ -24,8 +24,8 @@ class _LocationCheckInScreenState extends State<LocationCheckInScreen>
   final MapController _map = MapController();
   bool _mapReady = false;
   bool _locationReady = false, _isLoading = false, _btnEnabled = false;
-  String _status = 'Konum alınıyor...';
-  String _locationInfo = 'Koordinatlar bekleniyor';
+  String _status = AppStrings.locationGetting;
+  String _locationInfo = AppStrings.coordsWaiting;
   String _currentTime = '--:--';
   Timer? _clock;
   StreamSubscription<Position>? _posSub;
@@ -68,7 +68,7 @@ class _LocationCheckInScreenState extends State<LocationCheckInScreen>
 
   Future<void> _requestLocation() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
-      setState(() => _status = 'Konum servisi kapalı');
+      setState(() => _status = AppStrings.locationServiceOff);
       return;
     }
     var perm = await Geolocator.checkPermission();
@@ -115,8 +115,7 @@ class _LocationCheckInScreenState extends State<LocationCheckInScreen>
       if (!_locationReady) {
         _posSub?.cancel();
         if (mounted) {
-          setState(() => _status =
-              'Konum alınamadı. Tekrar denemek için geri dönüp tekrar açın.');
+          setState(() => _status = AppStrings.locationFailedRetry);
         }
       }
     });
@@ -217,7 +216,7 @@ class _LocationCheckInScreenState extends State<LocationCheckInScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const PdksToolbar(title: AppStrings.titleLocationCheckin),
+      appBar: PdksToolbar(title: AppStrings.titleLocationCheckin),
       backgroundColor: AppColors.background,
       body: Center(
         child: SingleChildScrollView(
@@ -248,7 +247,7 @@ class _LocationCheckInScreenState extends State<LocationCheckInScreen>
                         : AppColors.textSecondary)),
             const SizedBox(height: AppDimens.spacingSm),
             Text(_locationInfo,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: AppDimens.textCaption,
                     color: AppColors.textSecondary)),
             const SizedBox(height: AppDimens.spacingLg),
@@ -273,7 +272,7 @@ class _LocationCheckInScreenState extends State<LocationCheckInScreen>
                           height: 24,
                           child: CircularProgressIndicator(
                               strokeWidth: 2, color: AppColors.white))
-                      : const Text('GİRİŞ / ÇIKIŞ YAP'),
+                      : Text(AppStrings.checkInOutButton),
                 )),
 
             if (_isLoading)

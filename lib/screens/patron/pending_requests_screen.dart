@@ -161,7 +161,7 @@ class _PendingRequestsScreenState extends State<PendingRequestsScreen> {
           leading: IconButton(
               icon: const Icon(Icons.arrow_back_ios_new, size: 20),
               onPressed: () => Navigator.pop(context, _changed)),
-          title: const Text(AppStrings.titlePendingRequests),
+          title: Text(AppStrings.titlePendingRequests),
         ),
         body: Column(children: [
           SizedBox(
@@ -198,7 +198,7 @@ class _PendingRequestsScreenState extends State<PendingRequestsScreen> {
                       child:
                           CircularProgressIndicator(color: AppColors.primary))
                   : list.isEmpty
-                      ? ListView(children: const [
+                      ? ListView(children: [
                           SizedBox(height: 120),
                           EmptyState(message: AppStrings.emptyPending),
                         ])

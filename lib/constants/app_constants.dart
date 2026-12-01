@@ -1,14 +1,16 @@
+import 'app_strings.dart';
+
 class LeaveType {
   static const String annual = 'yillik';
   static const String daily = 'gunluk';
   static const String hourly = 'saatlik';
   static const String advance = 'avans';
   static const List<String> values = [annual, daily, hourly];
-  static const List<String> labels = [
-    'Yıllık İzin',
-    'Günlük İzin',
-    'Saatlik İzin'
-  ];
+  static List<String> get labels => [
+        AppStrings.leaveAnnual,
+        AppStrings.leaveDaily,
+        AppStrings.leaveHourly,
+      ];
 }
 
 class RequestStatus {
@@ -32,15 +34,15 @@ class AttendanceStatus {
   static String display(String status) {
     switch (status) {
       case normal:
-        return 'Normal';
+        return AppStrings.stNormal;
       case late:
-        return 'Geç';
+        return AppStrings.stLate;
       case early:
-        return 'Erken Çıkış';
+        return AppStrings.stEarly;
       case absent:
-        return 'Devamsız';
+        return AppStrings.stAbsent;
       case leave:
-        return 'İzinli';
+        return AppStrings.stLeave;
       default:
         return status;
     }
@@ -58,15 +60,15 @@ class PersonnelStatus {
   static String display(String status) {
     switch (status) {
       case active:
-        return 'Aktif';
+        return AppStrings.stActive;
       case onLeave:
-        return 'İzinli';
+        return AppStrings.stLeave;
       case absent:
-        return 'Devamsız';
+        return AppStrings.stAbsent;
       case late:
-        return 'Geç';
+        return AppStrings.stLate;
       case early:
-        return 'Erken Çıkış';
+        return AppStrings.stEarly;
       default:
         return status;
     }

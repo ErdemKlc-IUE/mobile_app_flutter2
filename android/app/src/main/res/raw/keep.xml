@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- shrinkResources açıkken Dart'tan adıyla çağrılan kaynakların silinmemesi için -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ic_stat_notify,@drawable/launch_background,@layout/pdks_home_widget*,@xml/pdks_home_widget_info" />
+    tools:keep="@drawable/ic_stat_notify,@drawable/ic_shortcut_*,@drawable/launch_background,@layout/pdks_home_widget*,@xml/pdks_home_widget_info" />

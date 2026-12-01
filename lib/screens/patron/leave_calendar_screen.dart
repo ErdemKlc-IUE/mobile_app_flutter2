@@ -101,14 +101,12 @@ class _LeaveCalendarScreenState extends State<LeaveCalendarScreen> {
                 Container(
                   color: AppColors.cardBackground,
                   child: TableCalendar<LeaveRequest>(
-                    locale: 'tr_TR',
+                    locale: AppStrings.dateLocale,
                     firstDay: DateTime(PdksDate.today().year - 2),
                     lastDay: DateTime(PdksDate.today().year + 2, 12, 31),
                     focusedDay: _focused,
                     startingDayOfWeek: StartingDayOfWeek.monday,
-                    availableCalendarFormats: const {
-                      CalendarFormat.month: 'Ay'
-                    },
+                    availableCalendarFormats: const {CalendarFormat.month: ''},
                     selectedDayPredicate: (d) => isSameDay(d, _selected),
                     eventLoader: _events,
                     onDaySelected: (sel, foc) => setState(() {
@@ -139,13 +137,13 @@ class _LeaveCalendarScreenState extends State<LeaveCalendarScreen> {
                   child: Text(
                       AppStrings.leaveCalendarDayTitle(
                           PdksDate.dmy(_selected), dayList.length),
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: AppDimens.textSubtitle,
                           fontWeight: FontWeight.bold,
                           color: AppColors.textPrimary)),
                 ),
                 if (dayList.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.all(AppDimens.spacingMd),
                     child: Text(AppStrings.leaveCalendarEmptyDay,
                         style: TextStyle(color: AppColors.textSecondary)),
@@ -166,21 +164,21 @@ class _LeaveCalendarScreenState extends State<LeaveCalendarScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(r.personnelName ?? '-',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                             fontWeight: FontWeight.bold,
                                             color: AppColors.textPrimary)),
                                     Text(
                                         '${r.leaveTypeDisplay} • ${r.startDate ?? ''}'
                                         '${r.endDate != null && r.endDate != r.startDate ? ' — ${r.endDate}' : ''}'
                                         '${(r.startTime ?? '').isNotEmpty ? ' ${r.startTime}-${r.endTime ?? ''}' : ''}',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                             fontSize: AppDimens.textCaption,
                                             color: AppColors.textSecondary)),
                                   ]),
                             ),
                             if ((r.department ?? '').isNotEmpty)
                               Text(r.department!,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                       fontSize: 11, color: AppColors.textHint)),
                           ]),
                         ),

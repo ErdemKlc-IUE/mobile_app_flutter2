@@ -65,7 +65,7 @@ class _LateEarlyListScreenState extends State<LateEarlyListScreen>
   /// Dışa aktarma ve başlıklar için seçili günün metni
   String get dateLabel => _date == null
       ? AppStrings.lateEarlyDefaultDay
-      : DateFormat('dd MMMM yyyy, EEEE', 'tr_TR').format(_date!);
+      : DateFormat('dd MMMM yyyy, EEEE', AppStrings.dateLocale).format(_date!);
 
   @override
   void dispose() {
@@ -120,7 +120,7 @@ class _LateEarlyListScreenState extends State<LateEarlyListScreen>
                 Flexible(
                   child: Text(dateLabel,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: AppDimens.textBody,
                           fontWeight: FontWeight.bold,
                           color: AppColors.textPrimary)),
@@ -145,7 +145,7 @@ class _LateEarlyListScreenState extends State<LateEarlyListScreen>
         leading: IconButton(
             icon: const Icon(Icons.arrow_back_ios_new, size: 20),
             onPressed: () => Navigator.pop(context)),
-        title: const Text(AppStrings.titleLateEarly),
+        title: Text(AppStrings.titleLateEarly),
         actions: [
           IconButton(
               icon: const Icon(Icons.calendar_month),
@@ -163,8 +163,7 @@ class _LateEarlyListScreenState extends State<LateEarlyListScreen>
                       } catch (_) {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                  content: Text(AppStrings.pdfFailed)));
+                              SnackBar(content: Text(AppStrings.pdfFailed)));
                         }
                       }
                     }),
@@ -242,7 +241,7 @@ class _LeItem extends StatelessWidget {
           decoration: BoxDecoration(
               gradient: AppColors.orangeGradient,
               borderRadius: BorderRadius.circular(4)),
-          child: Text(isOver ? 'FAZLA' : 'EKSİK',
+          child: Text(isOver ? AppStrings.badgeOver : AppStrings.badgeUnder,
               style: const TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
@@ -253,18 +252,18 @@ class _LeItem extends StatelessWidget {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(r.personnelName ?? '-',
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: AppDimens.textBody,
                   fontWeight: FontWeight.bold,
                   color: AppColors.textPrimary)),
           Text(r.department ?? '',
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: AppDimens.textCaption,
                   color: AppColors.textSecondary)),
         ])),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text(r.actualTime ?? '-',
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: AppDimens.textBody,
                   fontWeight: FontWeight.bold,
                   color: AppColors.textPrimary)),

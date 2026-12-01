@@ -66,7 +66,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 // Başlık — gradient üstünde
                 const SizedBox(height: 16),
-                const Text('Giriş Yap',
+                Text(AppStrings.loginTitle,
                     style: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.bold,
@@ -89,7 +89,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         horizontal: AppDimens.spacingLg),
                     child: Column(children: [
                       Material(
-                        color: AppColors.white,
+                        color: AppColors.cardBackground,
                         borderRadius:
                             BorderRadius.circular(AppDimens.cardRadius),
                         elevation: 8,
@@ -99,7 +99,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 // Şirket Kodu
-                                const Text('Şirket Kodu',
+                                Text(AppStrings.loginCompanyCode,
                                     style: TextStyle(
                                         fontSize: AppDimens.textCaption,
                                         fontWeight: FontWeight.bold,
@@ -107,14 +107,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                 const SizedBox(height: AppDimens.spacingSm),
                                 TextField(
                                   controller: _companyCtrl,
-                                  decoration: const InputDecoration(
-                                      hintText: 'Şirket kodunuzu girin'),
+                                  decoration: InputDecoration(
+                                      hintText: AppStrings.loginCompanyHint),
                                   maxLines: 1,
                                 ),
                                 const SizedBox(height: AppDimens.spacingMd),
 
                                 // Personel Kart No
-                                const Text('Personel Kart No (Şifre)',
+                                Text(AppStrings.loginCardNo,
                                     style: TextStyle(
                                         fontSize: AppDimens.textCaption,
                                         fontWeight: FontWeight.bold,
@@ -124,9 +124,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   controller: _cardNoCtrl,
                                   obscureText: true,
                                   keyboardType: TextInputType.number,
-                                  decoration: const InputDecoration(
-                                      hintText:
-                                          'Personel kart numaranızı girin'),
+                                  decoration: InputDecoration(
+                                      hintText: AppStrings.loginCardHint),
                                   maxLines: 1,
                                 ),
                                 const SizedBox(height: AppDimens.spacingLg),
@@ -145,7 +144,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                             child: CircularProgressIndicator(
                                                 strokeWidth: 2,
                                                 color: AppColors.white))
-                                        : const Text('GİRİŞ YAP'),
+                                        : Text(AppStrings.loginButton),
                                   ),
                                 ),
 
@@ -222,17 +221,17 @@ class _LoginScreenState extends State<LoginScreen> {
               (_) => false);
         }
       } else {
-        final msg = resp.message ?? 'Giriş başarısız';
+        final msg = resp.message ?? AppStrings.loginFailed;
         if (msg.contains('cihaz') || msg.contains('device')) {
           showDialog(
               context: context,
               builder: (_) => AlertDialog(
-                    title: const Text(AppStrings.deviceRestrictionTitle),
+                    title: Text(AppStrings.deviceRestrictionTitle),
                     content: Text(msg),
                     actions: [
                       TextButton(
                           onPressed: () => Navigator.pop(context),
-                          child: const Text(AppStrings.btnOk))
+                          child: Text(AppStrings.btnOk))
                     ],
                   ));
         } else {
@@ -241,8 +240,7 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } catch (e) {
       if (mounted) {
-        _showError(
-            'Sunucuya bağlanılamadı. Lütfen internet bağlantınızı kontrol edip tekrar deneyin.');
+        _showError(AppStrings.loginServerError);
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);

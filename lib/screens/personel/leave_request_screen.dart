@@ -38,13 +38,13 @@ class _LeaveRequestScreenState extends State<LeaveRequestScreen>
         leading: IconButton(
             icon: const Icon(Icons.arrow_back_ios_new, size: 20),
             onPressed: () => Navigator.pop(context)),
-        title: const Text(AppStrings.titleLeaveRequest),
+        title: Text(AppStrings.titleLeaveRequest),
         bottom: TabBar(
             controller: _tab,
             labelColor: AppColors.white,
             unselectedLabelColor: AppColors.white.withValues(alpha: 0.7),
             indicatorColor: AppColors.white,
-            tabs: const [
+            tabs: [
               Tab(text: AppStrings.tabNewRequest),
               Tab(text: AppStrings.tabHistory)
             ]),
@@ -107,7 +107,7 @@ class _LeaveFormState extends State<_LeaveForm> {
       child: Row(children: [
         const Icon(Icons.beach_access, color: AppColors.white, size: 32),
         const SizedBox(width: AppDimens.spacingMd),
-        const Expanded(
+        Expanded(
           child: Text(AppStrings.remainingLeaveLabel,
               style: TextStyle(
                   color: AppColors.white,
@@ -314,8 +314,7 @@ class _LeaveFormState extends State<_LeaveForm> {
       }
     } catch (e) {
       if (mounted) {
-        _msg(
-            'İşlem sırasında bir hata oluştu. Lütfen internet bağlantınızı kontrol edip tekrar deneyin.');
+        _msg(AppStrings.errorOperation);
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -332,7 +331,7 @@ class _LeaveFormState extends State<_LeaveForm> {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                const Text('İzin Türü',
+                Text(AppStrings.leaveType,
                     style: TextStyle(
                         fontSize: AppDimens.textCaption,
                         fontWeight: FontWeight.bold,
@@ -343,7 +342,7 @@ class _LeaveFormState extends State<_LeaveForm> {
                   padding: const EdgeInsets.symmetric(
                       horizontal: AppDimens.spacingSm),
                   decoration: BoxDecoration(
-                      color: const Color(0xFFF5F5F5),
+                      color: AppColors.inputFill,
                       borderRadius:
                           BorderRadius.circular(AppDimens.buttonRadius),
                       border: Border.all(color: AppColors.divider)),
@@ -363,7 +362,7 @@ class _LeaveFormState extends State<_LeaveForm> {
                               }))),
                 ),
                 const SizedBox(height: AppDimens.spacingMd),
-                const Text('Başlangıç Tarihi',
+                Text(AppStrings.startDate,
                     style: TextStyle(
                         fontSize: AppDimens.textCaption,
                         fontWeight: FontWeight.bold,
@@ -373,9 +372,10 @@ class _LeaveFormState extends State<_LeaveForm> {
                     controller: _startD,
                     readOnly: true,
                     onTap: () => _pickDate(_startD),
-                    decoration: const InputDecoration(hintText: 'Tarih seçin')),
+                    decoration:
+                        InputDecoration(hintText: AppStrings.selectDate)),
                 const SizedBox(height: AppDimens.spacingMd),
-                const Text('Bitiş Tarihi',
+                Text(AppStrings.endDate,
                     style: TextStyle(
                         fontSize: AppDimens.textCaption,
                         fontWeight: FontWeight.bold,
@@ -386,7 +386,8 @@ class _LeaveFormState extends State<_LeaveForm> {
                     readOnly: true,
                     enabled: !_daily && !_hourly,
                     onTap: () => _pickDate(_endD),
-                    decoration: const InputDecoration(hintText: 'Tarih seçin')),
+                    decoration:
+                        InputDecoration(hintText: AppStrings.selectDate)),
                 if (_hourly) ...[
                   const SizedBox(height: AppDimens.spacingMd),
                   Row(children: [
@@ -394,7 +395,7 @@ class _LeaveFormState extends State<_LeaveForm> {
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                          const Text('Başlangıç Saati',
+                          Text(AppStrings.startTime,
                               style: TextStyle(
                                   fontSize: AppDimens.textCaption,
                                   fontWeight: FontWeight.bold,
@@ -404,15 +405,15 @@ class _LeaveFormState extends State<_LeaveForm> {
                               controller: _startT,
                               readOnly: true,
                               onTap: () => _pickTime(_startT),
-                              decoration:
-                                  const InputDecoration(hintText: 'Saat')),
+                              decoration: InputDecoration(
+                                  hintText: AppStrings.timeHint)),
                         ])),
                     const SizedBox(width: AppDimens.spacingSm),
                     Expanded(
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                          const Text('Bitiş Saati',
+                          Text(AppStrings.endTime,
                               style: TextStyle(
                                   fontSize: AppDimens.textCaption,
                                   fontWeight: FontWeight.bold,
@@ -422,13 +423,13 @@ class _LeaveFormState extends State<_LeaveForm> {
                               controller: _endT,
                               readOnly: true,
                               onTap: () => _pickTime(_endT),
-                              decoration:
-                                  const InputDecoration(hintText: 'Saat')),
+                              decoration: InputDecoration(
+                                  hintText: AppStrings.timeHint)),
                         ])),
                   ]),
                 ],
                 const SizedBox(height: AppDimens.spacingMd),
-                const Text('Açıklama',
+                Text(AppStrings.description,
                     style: TextStyle(
                         fontSize: AppDimens.textCaption,
                         fontWeight: FontWeight.bold,
@@ -437,8 +438,8 @@ class _LeaveFormState extends State<_LeaveForm> {
                 TextField(
                     controller: _reason,
                     maxLines: 3,
-                    decoration: const InputDecoration(
-                        hintText: 'İzin sebebinizi yazın')),
+                    decoration:
+                        InputDecoration(hintText: AppStrings.leaveReasonHint)),
                 const SizedBox(height: AppDimens.spacingMd),
                 SizedBox(
                     width: double.infinity,
@@ -451,7 +452,7 @@ class _LeaveFormState extends State<_LeaveForm> {
                                 height: 24,
                                 child: CircularProgressIndicator(
                                     strokeWidth: 2, color: AppColors.white))
-                            : const Text('TALEP GÖNDER'))),
+                            : Text(AppStrings.submitRequest))),
               ])),
         ]));
   }
@@ -497,7 +498,7 @@ class _LeaveHistState extends State<LeaveHistoryList> {
     }
     if (_error != null) return ErrorState(message: _error!, onRetry: _load);
     if (_items.isEmpty) {
-      return const EmptyState(message: 'Henüz izin talebi bulunmuyor');
+      return EmptyState(message: AppStrings.leaveHistoryEmpty);
     }
     return ListView.builder(
         padding: const EdgeInsets.all(AppDimens.spacingSm),
@@ -522,17 +523,17 @@ class _LeaveHistState extends State<LeaveHistoryList> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                     Text(it.leaveTypeDisplay,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: AppDimens.textBody,
                             fontWeight: FontWeight.bold,
                             color: AppColors.textPrimary)),
                     Text('${it.startDate ?? ''} — ${it.endDate ?? ''}',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: AppDimens.textCaption,
                             color: AppColors.textSecondary)),
-                    Text('Talep: ${it.requestDate ?? '-'}',
-                        style: const TextStyle(
-                            fontSize: 11, color: AppColors.textHint)),
+                    Text(AppStrings.requestDateLabel(it.requestDate ?? '-'),
+                        style:
+                            TextStyle(fontSize: 11, color: AppColors.textHint)),
                   ])),
               StatusBadge(status: it.status ?? ''),
             ]),

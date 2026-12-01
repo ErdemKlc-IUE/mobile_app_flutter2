@@ -93,13 +93,13 @@ class MenuCard extends StatelessWidget {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: AppDimens.textSubtitle,
                       fontWeight: FontWeight.bold,
                       color: AppColors.textPrimary)),
               const SizedBox(height: 2),
               Text(subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: AppDimens.textCaption,
                       color: AppColors.textSecondary)),
             ]),
@@ -144,7 +144,7 @@ class SummaryBox extends StatelessWidget {
           const SizedBox(height: 2),
           Text(label,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: AppDimens.textCaption,
                   color: AppColors.textSecondary)),
         ]),
@@ -166,42 +166,42 @@ class StatusBadge extends StatelessWidget {
       case 'approved':
         bg = const Color(0xFFE8F5E9);
         fg = AppColors.statusSuccess;
-        text = 'Onaylandı';
+        text = AppStrings.statusApproved;
       case 'rejected':
         bg = const Color(0xFFFFEBEE);
         fg = AppColors.statusDanger;
-        text = 'Reddedildi';
+        text = AppStrings.statusRejected;
       case 'pending':
         bg = const Color(0xFFFFF8E1);
         fg = AppColors.statusWarning;
-        text = 'Bekliyor';
+        text = AppStrings.statusPending;
       case 'normal':
         bg = const Color(0xFFE8F5E9);
         fg = AppColors.statusSuccess;
-        text = 'Normal';
+        text = AppStrings.stNormal;
       case 'late':
         bg = const Color(0xFFFFEBEE);
         fg = AppColors.statusDanger;
-        text = 'Geç';
+        text = AppStrings.stLate;
       case 'early':
         bg = const Color(0xFFFBE9E7);
         fg = AppColors.statusEarly;
-        text = 'Erken Çıkış';
+        text = AppStrings.stEarly;
       case 'absent':
         bg = const Color(0xFFFFEBEE);
         fg = AppColors.statusDanger;
-        text = 'Devamsız';
+        text = AppStrings.stAbsent;
       case 'leave':
       case 'on_leave':
         bg = const Color(0xFFE3F2FD);
         fg = AppColors.statusInfo;
-        text = 'İzinli';
+        text = AppStrings.stLeave;
       case 'active':
         bg = const Color(0xFFE8F5E9);
         fg = AppColors.statusSuccess;
-        text = 'Aktif';
+        text = AppStrings.stActive;
       default:
-        bg = const Color(0xFFF5F5F5);
+        bg = AppColors.inputFill;
         fg = AppColors.statusNeutral;
         text = status;
     }
@@ -228,7 +228,7 @@ class EmptyState extends StatelessWidget {
         padding: const EdgeInsets.all(AppDimens.spacingXl),
         child: Text(message,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: AppDimens.textBody, color: AppColors.textSecondary)),
       ),
     );
@@ -252,19 +252,19 @@ class ErrorState extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(AppDimens.spacingXl),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.cloud_off_outlined,
+                Icon(Icons.cloud_off_outlined,
                     size: 56, color: AppColors.textHint),
                 const SizedBox(height: AppDimens.spacingMd),
                 Text(message,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: AppDimens.textBody,
                         color: AppColors.textSecondary)),
                 const SizedBox(height: AppDimens.spacingMd),
                 OutlinedButton.icon(
                   onPressed: onRetry,
                   icon: const Icon(Icons.refresh),
-                  label: const Text(AppStrings.btnRetry),
+                  label: Text(AppStrings.btnRetry),
                 ),
               ]),
             ),
@@ -301,8 +301,7 @@ class InlineError extends StatelessWidget {
                     fontSize: AppDimens.textCaption,
                     color: AppColors.statusDanger))),
         if (onRetry != null)
-          TextButton(
-              onPressed: onRetry, child: const Text(AppStrings.btnRetry)),
+          TextButton(onPressed: onRetry, child: Text(AppStrings.btnRetry)),
       ]),
     );
   }
@@ -360,7 +359,7 @@ class InsideCountBar extends StatelessWidget {
           decoration: BoxDecoration(
             color: on
                 ? AppColors.statusSuccess.withValues(alpha: 0.10)
-                : const Color(0xFFF5F5F5),
+                : AppColors.inputFill,
             borderRadius: BorderRadius.circular(AppDimens.buttonRadius),
             border: Border.all(
               color: on ? AppColors.statusSuccess : AppColors.divider,
@@ -374,7 +373,7 @@ class InsideCountBar extends StatelessWidget {
                 decoration: const BoxDecoration(
                     color: AppColors.statusSuccess, shape: BoxShape.circle)),
             const SizedBox(width: AppDimens.spacingSm),
-            const Expanded(
+            Expanded(
                 child: Text(AppStrings.insideNowLabel,
                     style: TextStyle(
                         fontSize: AppDimens.textBody,
@@ -386,7 +385,7 @@ class InsideCountBar extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                     color: AppColors.statusSuccess)),
             const SizedBox(width: 3),
-            const Text(AppStrings.insidePersonSuffix,
+            Text(AppStrings.insidePersonSuffix,
                 style: TextStyle(
                     fontSize: AppDimens.textCaption,
                     color: AppColors.textSecondary)),
@@ -396,8 +395,7 @@ class InsideCountBar extends StatelessWidget {
                   size: 22,
                   color: on ? AppColors.statusSuccess : AppColors.textHint)
             else
-              const Icon(Icons.chevron_right,
-                  size: 20, color: AppColors.textHint),
+              Icon(Icons.chevron_right, size: 20, color: AppColors.textHint),
           ]),
         ),
       ),
@@ -417,7 +415,7 @@ class InsideBadge extends StatelessWidget {
         color: AppColors.statusSuccess.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(6),
       ),
-      child: const Row(mainAxisSize: MainAxisSize.min, children: [
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.circle, size: 7, color: AppColors.statusSuccess),
         SizedBox(width: 4),
         Text(AppStrings.insideBadge,

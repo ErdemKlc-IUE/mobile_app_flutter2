@@ -38,7 +38,7 @@ Future<String?> showApprovalDialog(BuildContext context,
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(AppStrings.btnCancel)),
+            child: Text(AppStrings.btnCancel)),
         FilledButton(
             style: FilledButton.styleFrom(
                 backgroundColor:

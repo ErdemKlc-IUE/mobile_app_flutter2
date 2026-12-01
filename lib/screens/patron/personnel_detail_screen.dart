@@ -180,7 +180,7 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
                 child: ListTile(
               leading: const Icon(Icons.phonelink_erase,
                   color: AppColors.statusDanger),
-              title: const Text(AppStrings.deviceResetOption),
+              title: Text(AppStrings.deviceResetOption),
               onTap: () {
                 Navigator.pop(context);
                 _confirmReset(p);
@@ -240,7 +240,7 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
                   } catch (_) {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text(AppStrings.pdfFailed)));
+                          SnackBar(content: Text(AppStrings.pdfFailed)));
                     }
                   }
                 },
@@ -253,7 +253,7 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
             _sort = v;
             _filter();
           }),
-          itemBuilder: (_) => const [
+          itemBuilder: (_) => [
             PopupMenuItem(
                 value: _PersonnelSort.name, child: Text(AppStrings.sortByName)),
             PopupMenuItem(
@@ -279,7 +279,7 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
                           color: AppColors.white,
                           padding: const EdgeInsets.all(AppDimens.spacingMd),
                           child: Row(children: [
-                            const Text('Departman: ',
+                            Text(AppStrings.departmentLabel,
                                 style: TextStyle(
                                     fontSize: AppDimens.textBody,
                                     color: AppColors.textSecondary)),
@@ -289,7 +289,7 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: AppDimens.spacingSm),
                                     decoration: BoxDecoration(
-                                        color: const Color(0xFFF5F5F5),
+                                        color: AppColors.inputFill,
                                         borderRadius: BorderRadius.circular(
                                             AppDimens.buttonRadius),
                                         border: Border.all(
@@ -298,10 +298,9 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
                                         child: DropdownButton<int?>(
                                       isExpanded: true,
                                       value: _deptId,
-                                      hint:
-                                          const Text(AppStrings.allDepartments),
+                                      hint: Text(AppStrings.allDepartments),
                                       items: [
-                                        const DropdownMenuItem<int?>(
+                                        DropdownMenuItem<int?>(
                                             value: null,
                                             child: Text(
                                                 AppStrings.allDepartments)),
@@ -333,36 +332,36 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
                                 childAspectRatio: 1.0,
                                 children: [
                                   SummaryBox(
-                                      label: 'Mevcut',
+                                      label: AppStrings.sumTotal,
                                       value: '${_sum.totalCount}',
                                       valueColor: AppColors.statusInfo,
                                       onTap: _clearFilters),
                                   SummaryBox(
-                                      label: 'Aktif Çalışan',
+                                      label: AppStrings.sumActiveWorker,
                                       value: '${_sum.activeCount}',
                                       valueColor: AppColors.statusSuccess,
                                       onTap: () =>
                                           _onStatusTap(PersonnelStatus.active)),
                                   SummaryBox(
-                                      label: 'İzinli',
+                                      label: AppStrings.sumOnLeave,
                                       value: '${_sum.onLeaveCount}',
                                       valueColor: AppColors.accent,
                                       onTap: () => _onStatusTap(
                                           PersonnelStatus.onLeave)),
                                   SummaryBox(
-                                      label: 'Devamsız',
+                                      label: AppStrings.sumAbsent,
                                       value: '${_sum.absentCount}',
                                       valueColor: AppColors.statusDanger,
                                       onTap: () =>
                                           _onStatusTap(PersonnelStatus.absent)),
                                   SummaryBox(
-                                      label: 'Geç Kalan',
+                                      label: AppStrings.sumLate,
                                       value: '${_sum.lateCount}',
                                       valueColor: AppColors.statusWarning,
                                       onTap: () =>
                                           _onStatusTap(PersonnelStatus.late)),
                                   SummaryBox(
-                                      label: 'Erken Çıkan',
+                                      label: AppStrings.sumEarly,
                                       value: '${_sum.earlyLeaveCount}',
                                       valueColor: AppColors.statusEarly,
                                       onTap: () =>
@@ -390,14 +389,15 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
                             child: Row(children: [
                               Expanded(
                                   child: Text(
-                                      'Filtre: $_filterLabel  (${_filtered.length})',
+                                      AppStrings.filterSummary(
+                                          _filterLabel, _filtered.length),
                                       style: const TextStyle(
                                           fontSize: AppDimens.textCaption,
                                           fontWeight: FontWeight.bold,
                                           color: AppColors.primary))),
                               GestureDetector(
                                   onTap: _clearFilters,
-                                  child: const Text('✕ Temizle',
+                                  child: Text(AppStrings.clearFilter,
                                       style: TextStyle(
                                           fontSize: AppDimens.textCaption,
                                           fontWeight: FontWeight.bold,
@@ -405,13 +405,13 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
                             ])),
 
                       _searchBar(),
-                      const Padding(
+                      Padding(
                           padding: EdgeInsets.fromLTRB(
                               AppDimens.spacingMd,
                               AppDimens.spacingSm,
                               AppDimens.spacingMd,
                               AppDimens.spacingSm),
-                          child: Text('Personel Listesi',
+                          child: Text(AppStrings.personnelListTitle,
                               style: TextStyle(
                                   fontSize: AppDimens.textSubtitle,
                                   fontWeight: FontWeight.bold,
@@ -425,8 +425,8 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
                               child: Text(
                                   _insideOnly
                                       ? AppStrings.emptyInsideList
-                                      : 'Kayıt bulunamadı',
-                                  style: const TextStyle(
+                                      : AppStrings.noRecords,
+                                  style: TextStyle(
                                       fontSize: AppDimens.textBody,
                                       color: AppColors.textSecondary))),
                         )
@@ -503,7 +503,7 @@ class _PersonnelItem extends StatelessWidget {
                       Flexible(
                           child: Text(p.name,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: AppDimens.textBody,
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.textPrimary))),
@@ -513,17 +513,17 @@ class _PersonnelItem extends StatelessWidget {
                       ],
                     ]),
                     Text(p.department ?? '',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: AppDimens.textCaption,
                             color: AppColors.textSecondary)),
                   ])),
               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text('G: ${p.checkIn ?? '--:--'}',
-                    style: const TextStyle(
+                Text(AppStrings.inShort(p.checkIn ?? '--:--'),
+                    style: TextStyle(
                         fontSize: AppDimens.textCaption,
                         color: AppColors.textPrimary)),
-                Text('Ç: ${p.checkOut ?? '--:--'}',
-                    style: const TextStyle(
+                Text(AppStrings.outShort(p.checkOut ?? '--:--'),
+                    style: TextStyle(
                         fontSize: AppDimens.textCaption,
                         color: AppColors.textSecondary)),
               ]),

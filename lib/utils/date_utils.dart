@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import '../constants/app_strings.dart';
+
 /// Sunucudan farklı biçimlerde gelebilen tarih/saat metinlerini çözer.
 class PdksDate {
   static final _formats = [
@@ -91,7 +93,7 @@ class PdksDate {
   /// "3 sa 25 dk" biçiminde süre
   static String duration(Duration d) {
     final h = d.inHours, m = d.inMinutes.remainder(60);
-    if (h == 0) return '$m dk';
-    return '$h sa $m dk';
+    if (h == 0) return '$m ${AppStrings.minuteShort}';
+    return '$h ${AppStrings.hourShort} $m ${AppStrings.minuteShort}';
   }
 }

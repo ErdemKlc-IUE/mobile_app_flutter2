@@ -54,7 +54,7 @@ class PersonnelProfileScreen extends StatelessWidget {
                         Flexible(
                           child: Text(p.name,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: AppDimens.textSubtitle,
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.textPrimary)),
@@ -66,20 +66,20 @@ class PersonnelProfileScreen extends StatelessWidget {
                       ]),
                       if ((p.department ?? '').isNotEmpty)
                         Text(p.department!,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: AppDimens.textCaption,
                                 color: AppColors.textSecondary)),
                       const SizedBox(height: AppDimens.spacingSm),
                       Row(children: [
                         Text(
                             '${AppStrings.todayCheckIn}: ${p.checkIn ?? '--:--'}',
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: AppDimens.textCaption,
                                 color: AppColors.textPrimary)),
                         const SizedBox(width: AppDimens.spacingMd),
                         Text(
                             '${AppStrings.todayCheckOut}: ${p.checkOut ?? '--:--'}',
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: AppDimens.textCaption,
                                 color: AppColors.textPrimary)),
                       ]),
@@ -124,7 +124,7 @@ class PersonnelProfileScreen extends StatelessWidget {
                           body: LeaveHistoryList(personnelId: p.id),
                         ))),
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(AppDimens.spacingSm),
             child: Text(AppStrings.profileAccessNote,
                 style: TextStyle(
