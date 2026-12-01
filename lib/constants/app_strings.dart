@@ -281,4 +281,52 @@ class AppStrings {
   static const String statEarly = 'Erken Çıkma';
   static const String chartSixMonths = 'Son 6 ay';
   static const String chartWeekHours = 'Bu hafta günlük çalışma (saat)';
+
+  // ══════ v1.4: Bildirimler ve ayarlar ══════
+  static const String titleSettings = 'Ayarlar';
+  static const String settingsNotifications = 'BİLDİRİMLER';
+  static const String settingsNewRequests = 'Yeni talep bildirimleri';
+  static const String settingsRequestResults = 'Talep sonucu bildirimleri';
+  static const String settingsRequestNotifNote =
+      'Yaklaşık 15 dakikada bir kontrol edilir; anlık değildir.';
+  static const String settingsRequestNotifNoteIos =
+      'iOS\'ta talepler uygulama açıldığında kontrol edilir.';
+  static const String settingsReminders = 'HATIRLATICILAR';
+  static const String settingsReminderIn = 'Giriş hatırlatıcısı';
+  static const String settingsReminderOut = 'Çıkış hatırlatıcısı';
+  static const String settingsReminderTime = 'Saat';
+  static const String settingsReminderNote =
+      'O gün giriş/çıkış yaptıysanız hatırlatma gönderilmez. '
+      'Pil tasarrufu nedeniyle birkaç dakika gecikebilir.';
+  static const String settingsAbout = 'HAKKINDA';
+  static const String settingsVersion = 'Sürüm';
+  static const String dayMon = 'Pzt';
+  static const String dayTue = 'Sal';
+  static const String dayWed = 'Çar';
+  static const String dayThu = 'Per';
+  static const String dayFri = 'Cum';
+  static const String daySat = 'Cmt';
+  static const String daySun = 'Paz';
+  static const String notifPermissionDenied =
+      'Bildirim izni verilmedi. Telefon ayarlarından açabilirsiniz.';
+  static const String titleNotificationHistory = 'Bildirimler';
+  static const String notifHistoryEmpty = 'Henüz bildirim yok';
+  static const String notifClear = 'Temizle';
+  static const String notifClearConfirm = 'Bildirim geçmişi silinsin mi?';
+  static const String notifChannelReminders = 'Hatırlatıcılar';
+  static const String notifChannelRemindersDesc =
+      'Giriş ve çıkış hatırlatmaları';
+  static const String notifChannelRequests = 'Talepler';
+  static const String notifChannelRequestsDesc =
+      'İzin ve avans talebi bildirimleri';
+  static const String reminderInTitle = 'Giriş yapmayı unutmayın';
+  static const String reminderInBody = 'Bugün henüz giriş kaydınız görünmüyor.';
+  static const String reminderOutTitle = 'Çıkış yapmayı unutmayın';
+  static const String reminderOutBody =
+      'Mesai bitiminde çıkış kaydı oluşturun.';
+  static const String notifNewRequestsTitle = 'Yeni talep';
+  static String notifNewRequestsBody(int fresh, int total) =>
+      '$fresh yeni talep onay bekliyor (toplam $total).';
+  static const String notifRequestApproved = 'Talebiniz onaylandı';
+  static const String notifRequestRejected = 'Talebiniz reddedildi';
 }

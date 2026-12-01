@@ -204,6 +204,7 @@ class _LoginScreenState extends State<LoginScreen> {
         if (_isPatron) {
           await sessionManager.createPatronSession(company, cardNo,
               resp.token ?? '', resp.personnelId, resp.personnelName ?? '');
+          await onSessionStarted();
           if (!mounted) return;
           Navigator.pushAndRemoveUntil(
               context,
@@ -212,6 +213,7 @@ class _LoginScreenState extends State<LoginScreen> {
         } else {
           await sessionManager.createPersonelSession(company, cardNo,
               resp.token ?? '', resp.personnelId, resp.personnelName ?? '');
+          await onSessionStarted();
           if (!mounted) return;
           Navigator.pushAndRemoveUntil(
               context,

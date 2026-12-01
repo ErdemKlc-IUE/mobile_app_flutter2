@@ -12,14 +12,22 @@ import 'screens/patron/patron_dashboard_screen.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'services/app_settings.dart';
+import 'services/background_service.dart';
+import 'services/check_in_flow.dart';
 import 'services/check_in_guard.dart';
 import 'services/crash_reporter.dart';
+import 'services/notification_service.dart';
+import 'screens/patron/pending_requests_screen.dart';
+import 'screens/personel/advance_request_screen.dart';
+import 'screens/personel/leave_request_screen.dart';
 
 export 'services/api_service.dart' show apiErrorMessage, isOfflineError;
 
 late SessionManager sessionManager;
 late ApiService apiService;
 late CheckInGuard checkInGuard;
+late AppSettings appSettings;
 
 /// pubspec.yaml'daki sürüm (ör. "1.1.0")
 String appVersion = '';
@@ -49,6 +57,17 @@ void main() async {
   await sessionManager.init();
   apiService = ApiService(sessionManager);
   checkInGuard = CheckInGuard(await SharedPreferences.getInstance());
+  appSettings = await AppSettings.load();
+
+  // Yerel bildirimler ve arka plan kontrolü
+  await NotificationService.init();
+  NotificationService.onTap = handleNotificationPayload;
+  CheckInFlow.onCheckInSuccess = (dir) async {
+    await NotificationService.cancelTodayReminder(dir);
+    await NotificationService.scheduleReminders(
+        settings: appSettings, personnelId: sessionManager.personnelId);
+  };
+  if (sessionManager.isLoggedIn) await onSessionStarted();
 
   // 401 oturum süresi dolduğunda login ekranına yönlendir
   apiService.onSessionExpired = () {
@@ -60,6 +79,7 @@ void main() async {
         checkInGuard.clear(sessionManager.personnelId);
         sessionManager.logoutPersonel();
       }
+      onSessionEnded();
       navigatorKey.currentState?.pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const ModuleSelectionScreen()),
         (_) => false,
@@ -74,6 +94,53 @@ void main() async {
   };
 
   runApp(const OnlinePDKSApp());
+
+  // Uygulama bir bildirime dokunularak açıldıysa ilgili ekrana git
+  final launch = await NotificationService.launchPayload();
+  if (launch != null) {
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => handleNotificationPayload(launch));
+  }
+}
+
+/// Oturum açıldığında / uygulama oturum açıkken başladığında
+Future<void> onSessionStarted() async {
+  await BackgroundService.register();
+  if (!sessionManager.isPatron) {
+    await NotificationService.scheduleReminders(
+        settings: appSettings, personnelId: sessionManager.personnelId);
+  }
+}
+
+/// Oturum kapandığında arka plan görevleri ve hatırlatıcılar iptal edilir
+Future<void> onSessionEnded() async {
+  await BackgroundService.cancel();
+  await NotificationService.cancelAllReminders();
+}
+
+/// Dashboard ilk açıldığında bildirim iznini bir kez ister (Android 13+, iOS)
+Future<void> maybeAskNotificationPermission() async {
+  if (appSettings.notificationPermissionAsked) return;
+  appSettings.notificationPermissionAsked = true;
+  await NotificationService.requestPermission();
+}
+
+/// Bildirime dokununca ilgili ekranı açar
+void handleNotificationPayload(String? payload) {
+  final nav = navigatorKey.currentState;
+  if (nav == null || !sessionManager.isLoggedIn) return;
+  Widget? screen;
+  switch (payload) {
+    case NotifPayload.approvals:
+      if (sessionManager.isPatron) screen = const PendingRequestsScreen();
+    case NotifPayload.leave:
+      if (!sessionManager.isPatron) screen = const LeaveRequestScreen();
+    case NotifPayload.advance:
+      if (!sessionManager.isPatron) screen = const AdvanceRequestScreen();
+    default:
+      screen = null; // hatırlatıcı: ana ekran zaten açık
+  }
+  if (screen != null) nav.push(MaterialPageRoute(builder: (_) => screen!));
 }
 
 class OnlinePDKSApp extends StatelessWidget {

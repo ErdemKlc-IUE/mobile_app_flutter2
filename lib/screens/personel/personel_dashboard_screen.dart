@@ -5,6 +5,8 @@ import '../../constants/app_strings.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/rating_dialog.dart';
 import '../../widgets/today_card.dart';
+import '../../widgets/notification_bell.dart';
+import '../settings_screen.dart';
 import 'location_checkin_screen.dart';
 import 'qr_checkin_screen.dart';
 import 'attendance_report_screen.dart';
@@ -26,7 +28,8 @@ class _PersonelDashboardScreenState extends State<PersonelDashboardScreen> {
   void initState() {
     super.initState();
     // İlk kare çizildikten sonra değerlendirme pop-up'ını kontrol et
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await maybeAskNotificationPermission();
       if (mounted) maybeShowRatingDialog(context);
     });
   }
@@ -42,20 +45,29 @@ class _PersonelDashboardScreenState extends State<PersonelDashboardScreen> {
             // Üst bar — primary renk
             Container(
               color: AppColors.primary,
-              child: const SafeArea(
+              child: SafeArea(
                 bottom: false,
                 child: SizedBox(
                   height: AppDimens.toolbarHeight,
                   child: Padding(
-                    padding:
-                        EdgeInsets.symmetric(horizontal: AppDimens.spacingMd),
+                    padding: const EdgeInsets.only(
+                        left: AppDimens.spacingMd, right: AppDimens.spacingXs),
                     child: Row(children: [
-                      Expanded(
+                      const Expanded(
                           child: Text('Personel Paneli',
                               style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.white))),
+                      const NotificationBell(),
+                      IconButton(
+                          tooltip: AppStrings.titleSettings,
+                          icon: const Icon(Icons.settings_outlined,
+                              color: AppColors.white),
+                          onPressed: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => const SettingsScreen()))),
                     ]),
                   ),
                 ),

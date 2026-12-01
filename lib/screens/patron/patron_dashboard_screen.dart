@@ -7,7 +7,10 @@ import '../../models/dashboard_summary.dart';
 import '../../models/department.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/rating_dialog.dart';
+import '../../services/background_service.dart';
+import '../../widgets/notification_bell.dart';
 import '../module_selection_screen.dart';
+import '../settings_screen.dart';
 import 'approval_list_screen.dart';
 import 'personnel_detail_screen.dart';
 import 'late_early_list_screen.dart';
@@ -35,7 +38,8 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
     super.initState();
     _loadAll();
     // İlk kare çizildikten sonra değerlendirme pop-up'ını kontrol et
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await maybeAskNotificationPermission();
       if (mounted) maybeShowRatingDialog(context);
     });
   }
@@ -122,6 +126,14 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
       _dailyC = r[1].length;
       _hourlyC = r[2].length;
       _advanceC = (r[3] as List).length;
+      // Uygulamada görülen talepler için arka planda tekrar bildirim üretme
+      final seen = <String>{
+        for (final e in r[0]) '${LeaveType.annual}:${(e as dynamic).id}',
+        for (final e in r[1]) '${LeaveType.daily}:${(e as dynamic).id}',
+        for (final e in r[2]) '${LeaveType.hourly}:${(e as dynamic).id}',
+        for (final e in r[3]) 'avans:${(e as dynamic).id}',
+      };
+      await BackgroundService.markPendingSeen(seen);
     } catch (_) {}
   }
 
@@ -160,7 +172,15 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
                                 child: Icon(Icons.refresh,
                                     color: AppColors.white)),
                           ),
-                    const SizedBox(width: AppDimens.spacingMd),
+                    const NotificationBell(),
+                    IconButton(
+                        tooltip: AppStrings.titleSettings,
+                        icon: const Icon(Icons.settings_outlined,
+                            color: AppColors.white),
+                        onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const SettingsScreen()))),
                     GestureDetector(
                         onTap: _confirmLogout,
                         child: const Icon(Icons.close, color: AppColors.white)),
@@ -466,6 +486,7 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
                 TextButton(
                     onPressed: () async {
                       await sessionManager.logoutPatron();
+                      await onSessionEnded();
                       if (mounted) {
                         Navigator.pushAndRemoveUntil(
                             context,
