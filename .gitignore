@@ -47,4 +47,4 @@ app.*.map.json
 # Release signing — GİZLİ, repoya EKLEMEYİN
 android/key.properties
 *.jks
-*.keystore
+*.keystoretool/api_probe_result.json
