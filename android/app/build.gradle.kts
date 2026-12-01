@@ -25,7 +25,8 @@ fun signingValue(primaryKey: String, legacyKey: String): String {
 
 android {
     namespace = "tr.com.onlinepdks.mobile"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler 13 en az API 37 ile derleme istiyor
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

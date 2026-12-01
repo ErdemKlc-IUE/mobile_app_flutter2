@@ -20,7 +20,7 @@ class LocationService {
   static Future<Position?> getCurrentPosition() async {
     if (!await ensurePermission()) return null;
     return await Geolocator.getCurrentPosition(
-      desiredAccuracy: LocationAccuracy.high,
+      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
     );
   }
 
