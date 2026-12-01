@@ -4,6 +4,8 @@ import '../../main.dart';
 import '../../constants/app_theme.dart';
 import '../../constants/app_strings.dart';
 import '../../models/monthly_overtime.dart';
+import '../../services/pdf_export.dart';
+import '../../widgets/charts.dart';
 import '../../widgets/common_widgets.dart';
 
 /// activity_monthly_overtime.xml birebir karşılığı
@@ -23,6 +25,12 @@ class _MonthlyOvertimeScreenState extends State<MonthlyOvertimeScreen> {
   late List<String> _labels, _values;
   int _selIdx = 0;
 
+  /// Grafik için son 6 ayın verisi (eskiden yeniye)
+  List<MonthlyOvertime?> _trend = [];
+  bool _trendLoading = true;
+
+  int get _pid => widget.personnelId ?? sessionManager.personnelId;
+
   @override
   void initState() {
     super.initState();
@@ -36,6 +44,77 @@ class _MonthlyOvertimeScreenState extends State<MonthlyOvertimeScreen> {
       return DateFormat('yyyy-MM').format(d);
     });
     _load();
+    _loadTrend();
+  }
+
+  Future<void> _loadTrend() async {
+    setState(() => _trendLoading = true);
+    final res = await Future.wait(_values.reversed.map((m) async {
+      try {
+        return await apiService.getMonthlyOvertime(_pid, m);
+      } catch (_) {
+        return null;
+      }
+    }));
+    if (!mounted) return;
+    setState(() {
+      _trend = res;
+      _trendLoading = false;
+    });
+  }
+
+  Future<void> _export() async {
+    final d = _data;
+    if (d == null) return;
+    try {
+      await PdfExport.monthlySummary(
+          personName: widget.personName ?? sessionManager.personnelName,
+          monthLabel: _labels[_selIdx],
+          data: d);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text(AppStrings.pdfFailed)));
+      }
+    }
+  }
+
+  Widget _trendCard() {
+    if (_trendLoading) {
+      return const Padding(
+        padding: EdgeInsets.all(AppDimens.spacingLg),
+        child:
+            Center(child: CircularProgressIndicator(color: AppColors.primary)),
+      );
+    }
+    if (_trend.every((e) => e == null)) return const SizedBox.shrink();
+    final now = DateTime.now();
+    final labels = List.generate(6, (i) {
+      final d = DateTime(now.year, now.month - 5 + i);
+      return DateFormat('MMM', 'tr_TR').format(d);
+    });
+    return PdksCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text(AppStrings.chartSixMonths,
+            style: TextStyle(
+                fontSize: AppDimens.textSubtitle,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary)),
+        const SizedBox(height: AppDimens.spacingMd),
+        PdksBarChart(
+          labels: labels,
+          primary: _trend.map((e) => e?.totalWorkHours ?? 0).toList(),
+          secondary: _trend.map((e) => e?.totalOvertimeHours ?? 0).toList(),
+          primaryColor: AppColors.primary,
+          secondaryColor: AppColors.statusInfo,
+        ),
+        const SizedBox(height: AppDimens.spacingSm),
+        const ChartLegend(items: [
+          (AppColors.primary, AppStrings.statTotalHours),
+          (AppColors.statusInfo, AppStrings.statOvertimeHours),
+        ]),
+      ]),
+    );
   }
 
   Future<void> _load() async {
@@ -44,8 +123,7 @@ class _MonthlyOvertimeScreenState extends State<MonthlyOvertimeScreen> {
       _error = null;
     });
     try {
-      _data = await apiService.getMonthlyOvertime(
-          widget.personnelId ?? sessionManager.personnelId, _values[_selIdx]);
+      _data = await apiService.getMonthlyOvertime(_pid, _values[_selIdx]);
     } catch (e) {
       _data = null;
       _error = apiErrorMessage(e);
@@ -58,7 +136,13 @@ class _MonthlyOvertimeScreenState extends State<MonthlyOvertimeScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: PdksToolbar(
-          title: widget.personName ?? AppStrings.titleMonthlyOvertime),
+          title: widget.personName ?? AppStrings.titleMonthlyOvertime,
+          actions: [
+            IconButton(
+                icon: const Icon(Icons.picture_as_pdf_outlined),
+                tooltip: AppStrings.exportPdf,
+                onPressed: _data == null ? null : _export),
+          ]),
       body: SingleChildScrollView(
           padding: const EdgeInsets.all(AppDimens.spacingMd),
           child: Column(children: [
@@ -111,32 +195,34 @@ class _MonthlyOvertimeScreenState extends State<MonthlyOvertimeScreen> {
                         childAspectRatio: 1.5,
                         children: [
                           _StatBox(
-                              label: 'Toplam Saat',
+                              label: AppStrings.statTotalHours,
                               value: _data!.totalWorkHours.toStringAsFixed(1),
                               color: AppColors.primary),
                           _StatBox(
-                              label: 'Mesai Saat',
+                              label: AppStrings.statOvertimeHours,
                               value:
                                   _data!.totalOvertimeHours.toStringAsFixed(1),
                               color: AppColors.accent),
                           _StatBox(
-                              label: 'İş Günü',
+                              label: AppStrings.statWorkDays,
                               value: '${_data!.totalWorkDays}',
                               color: AppColors.statusSuccess),
                           _StatBox(
-                              label: 'Devamsız',
+                              label: AppStrings.statAbsent,
                               value: '${_data!.absentDays}',
                               color: AppColors.statusDanger),
                           _StatBox(
-                              label: 'Geç Gelme',
+                              label: AppStrings.statLate,
                               value: '${_data!.lateCount}',
                               color: AppColors.statusWarning),
                           _StatBox(
-                              label: 'Erken Çıkma',
+                              label: AppStrings.statEarly,
                               value: '${_data!.earlyLeaveCount}',
                               color: AppColors.statusEarly),
                         ]),
                   ])),
+            const SizedBox(height: AppDimens.spacingSm),
+            _trendCard(),
           ])),
     );
   }

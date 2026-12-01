@@ -70,6 +70,59 @@ class _LeaveFormState extends State<_LeaveForm> {
       _reason = TextEditingController();
   bool _loading = false;
   final _df = DateFormat('dd.MM.yyyy'), _tf = DateFormat('HH:mm');
+
+  /// İzin geçmişinden okunan kalan yıllık izin hakkı (sunucu göndermezse null)
+  double? _remaining;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRemaining();
+  }
+
+  Future<void> _loadRemaining() async {
+    try {
+      final h = await apiService.getLeaveHistory(sessionManager.personnelId);
+      // Önce yıllık izin kayıtlarındaki değer, yoksa herhangi bir kayıttaki
+      final withValue = h.where((e) => e.remainingDaysRaw != null).toList();
+      final annual =
+          withValue.where((e) => e.leaveType == LeaveType.annual).firstOrNull;
+      final v = (annual ?? withValue.firstOrNull)?.remainingDaysRaw;
+      if (mounted) setState(() => _remaining = v);
+    } catch (_) {}
+  }
+
+  Widget _remainingCard() {
+    final v = _remaining;
+    if (v == null) return const SizedBox.shrink();
+    final txt =
+        v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppDimens.spacingSm),
+      padding: const EdgeInsets.all(AppDimens.spacingMd),
+      decoration: BoxDecoration(
+        gradient: AppColors.orangeGradient,
+        borderRadius: BorderRadius.circular(AppDimens.cardRadius),
+      ),
+      child: Row(children: [
+        const Icon(Icons.beach_access, color: AppColors.white, size: 32),
+        const SizedBox(width: AppDimens.spacingMd),
+        const Expanded(
+          child: Text(AppStrings.remainingLeaveLabel,
+              style: TextStyle(
+                  color: AppColors.white,
+                  fontSize: AppDimens.textBody,
+                  fontWeight: FontWeight.w600)),
+        ),
+        Text(AppStrings.daysValue(txt),
+            style: const TextStyle(
+                color: AppColors.white,
+                fontSize: 22,
+                fontWeight: FontWeight.bold)),
+      ]),
+    );
+  }
+
   bool get _hourly => _typeIdx == 2;
   bool get _daily => _typeIdx == 1;
 
@@ -273,125 +326,134 @@ class _LeaveFormState extends State<_LeaveForm> {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
         padding: const EdgeInsets.all(AppDimens.spacingMd),
-        child: PdksCard(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('İzin Türü',
-              style: TextStyle(
-                  fontSize: AppDimens.textCaption,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textSecondary)),
-          const SizedBox(height: AppDimens.spacingXs),
-          Container(
-            height: AppDimens.buttonHeight,
-            padding:
-                const EdgeInsets.symmetric(horizontal: AppDimens.spacingSm),
-            decoration: BoxDecoration(
-                color: const Color(0xFFF5F5F5),
-                borderRadius: BorderRadius.circular(AppDimens.buttonRadius),
-                border: Border.all(color: AppColors.divider)),
-            child: DropdownButtonHideUnderline(
-                child: DropdownButton<int>(
-                    isExpanded: true,
-                    value: _typeIdx,
-                    items: List.generate(
-                        3,
-                        (i) => DropdownMenuItem(
-                            value: i, child: Text(LeaveType.labels[i]))),
-                    onChanged: (v) => setState(() {
-                          _typeIdx = v ?? 0;
-                          if (_daily || _hourly) _endD.text = _startD.text;
-                        }))),
-          ),
-          const SizedBox(height: AppDimens.spacingMd),
-          const Text('Başlangıç Tarihi',
-              style: TextStyle(
-                  fontSize: AppDimens.textCaption,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textSecondary)),
-          const SizedBox(height: AppDimens.spacingXs),
-          TextField(
-              controller: _startD,
-              readOnly: true,
-              onTap: () => _pickDate(_startD),
-              decoration: const InputDecoration(hintText: 'Tarih seçin')),
-          const SizedBox(height: AppDimens.spacingMd),
-          const Text('Bitiş Tarihi',
-              style: TextStyle(
-                  fontSize: AppDimens.textCaption,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textSecondary)),
-          const SizedBox(height: AppDimens.spacingXs),
-          TextField(
-              controller: _endD,
-              readOnly: true,
-              enabled: !_daily && !_hourly,
-              onTap: () => _pickDate(_endD),
-              decoration: const InputDecoration(hintText: 'Tarih seçin')),
-          if (_hourly) ...[
-            const SizedBox(height: AppDimens.spacingMd),
-            Row(children: [
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    const Text('Başlangıç Saati',
-                        style: TextStyle(
-                            fontSize: AppDimens.textCaption,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textSecondary)),
-                    const SizedBox(height: AppDimens.spacingXs),
-                    TextField(
-                        controller: _startT,
-                        readOnly: true,
-                        onTap: () => _pickTime(_startT),
-                        decoration: const InputDecoration(hintText: 'Saat')),
-                  ])),
-              const SizedBox(width: AppDimens.spacingSm),
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    const Text('Bitiş Saati',
-                        style: TextStyle(
-                            fontSize: AppDimens.textCaption,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textSecondary)),
-                    const SizedBox(height: AppDimens.spacingXs),
-                    TextField(
-                        controller: _endT,
-                        readOnly: true,
-                        onTap: () => _pickTime(_endT),
-                        decoration: const InputDecoration(hintText: 'Saat')),
-                  ])),
-            ]),
-          ],
-          const SizedBox(height: AppDimens.spacingMd),
-          const Text('Açıklama',
-              style: TextStyle(
-                  fontSize: AppDimens.textCaption,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textSecondary)),
-          const SizedBox(height: AppDimens.spacingXs),
-          TextField(
-              controller: _reason,
-              maxLines: 3,
-              decoration:
-                  const InputDecoration(hintText: 'İzin sebebinizi yazın')),
-          const SizedBox(height: AppDimens.spacingMd),
-          SizedBox(
-              width: double.infinity,
-              height: AppDimens.buttonHeight,
-              child: ElevatedButton(
-                  onPressed: _loading ? null : _submit,
-                  child: _loading
-                      ? const SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: AppColors.white))
-                      : const Text('TALEP GÖNDER'))),
-        ])));
+        child: Column(children: [
+          _remainingCard(),
+          PdksCard(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                const Text('İzin Türü',
+                    style: TextStyle(
+                        fontSize: AppDimens.textCaption,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textSecondary)),
+                const SizedBox(height: AppDimens.spacingXs),
+                Container(
+                  height: AppDimens.buttonHeight,
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppDimens.spacingSm),
+                  decoration: BoxDecoration(
+                      color: const Color(0xFFF5F5F5),
+                      borderRadius:
+                          BorderRadius.circular(AppDimens.buttonRadius),
+                      border: Border.all(color: AppColors.divider)),
+                  child: DropdownButtonHideUnderline(
+                      child: DropdownButton<int>(
+                          isExpanded: true,
+                          value: _typeIdx,
+                          items: List.generate(
+                              3,
+                              (i) => DropdownMenuItem(
+                                  value: i, child: Text(LeaveType.labels[i]))),
+                          onChanged: (v) => setState(() {
+                                _typeIdx = v ?? 0;
+                                if (_daily || _hourly) {
+                                  _endD.text = _startD.text;
+                                }
+                              }))),
+                ),
+                const SizedBox(height: AppDimens.spacingMd),
+                const Text('Başlangıç Tarihi',
+                    style: TextStyle(
+                        fontSize: AppDimens.textCaption,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textSecondary)),
+                const SizedBox(height: AppDimens.spacingXs),
+                TextField(
+                    controller: _startD,
+                    readOnly: true,
+                    onTap: () => _pickDate(_startD),
+                    decoration: const InputDecoration(hintText: 'Tarih seçin')),
+                const SizedBox(height: AppDimens.spacingMd),
+                const Text('Bitiş Tarihi',
+                    style: TextStyle(
+                        fontSize: AppDimens.textCaption,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textSecondary)),
+                const SizedBox(height: AppDimens.spacingXs),
+                TextField(
+                    controller: _endD,
+                    readOnly: true,
+                    enabled: !_daily && !_hourly,
+                    onTap: () => _pickDate(_endD),
+                    decoration: const InputDecoration(hintText: 'Tarih seçin')),
+                if (_hourly) ...[
+                  const SizedBox(height: AppDimens.spacingMd),
+                  Row(children: [
+                    Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                          const Text('Başlangıç Saati',
+                              style: TextStyle(
+                                  fontSize: AppDimens.textCaption,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textSecondary)),
+                          const SizedBox(height: AppDimens.spacingXs),
+                          TextField(
+                              controller: _startT,
+                              readOnly: true,
+                              onTap: () => _pickTime(_startT),
+                              decoration:
+                                  const InputDecoration(hintText: 'Saat')),
+                        ])),
+                    const SizedBox(width: AppDimens.spacingSm),
+                    Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                          const Text('Bitiş Saati',
+                              style: TextStyle(
+                                  fontSize: AppDimens.textCaption,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textSecondary)),
+                          const SizedBox(height: AppDimens.spacingXs),
+                          TextField(
+                              controller: _endT,
+                              readOnly: true,
+                              onTap: () => _pickTime(_endT),
+                              decoration:
+                                  const InputDecoration(hintText: 'Saat')),
+                        ])),
+                  ]),
+                ],
+                const SizedBox(height: AppDimens.spacingMd),
+                const Text('Açıklama',
+                    style: TextStyle(
+                        fontSize: AppDimens.textCaption,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textSecondary)),
+                const SizedBox(height: AppDimens.spacingXs),
+                TextField(
+                    controller: _reason,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                        hintText: 'İzin sebebinizi yazın')),
+                const SizedBox(height: AppDimens.spacingMd),
+                SizedBox(
+                    width: double.infinity,
+                    height: AppDimens.buttonHeight,
+                    child: ElevatedButton(
+                        onPressed: _loading ? null : _submit,
+                        child: _loading
+                            ? const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: AppColors.white))
+                            : const Text('TALEP GÖNDER'))),
+              ])),
+        ]));
   }
 }
 

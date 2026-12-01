@@ -253,4 +253,32 @@ class AppStrings {
   static String leaveCalendarDayTitle(String day, int n) =>
       '$day — $n kişi izinli';
   static const String leaveCalendarEmptyDay = 'Bu gün izinli personel yok.';
+
+  // ══════ v1.3: Self-servis ve raporlar ══════
+  static const String remainingLeaveLabel = 'Kalan yıllık izin hakkınız';
+  static String daysValue(String v) => '$v gün';
+  static const String exportPdf = 'PDF olarak paylaş';
+  static const String pdfFailed = 'PDF oluşturulamadı';
+  static const String pdfCreatedAt = 'Oluşturma';
+  static const String pdfDate = 'Tarih';
+  static const String pdfDay = 'Gün';
+  static const String pdfWork = 'Çalışma';
+  static const String pdfOvertime = 'Mesai';
+  static const String pdfStatus = 'Durum';
+  static const String pdfItem = 'Kalem';
+  static const String pdfValue = 'Değer';
+  static const String pdfName = 'Ad Soyad';
+  static const String pdfDepartment = 'Departman';
+  static const String pdfType = 'Tür';
+  static const String pdfPlanned = 'Planlanan';
+  static const String pdfActual = 'Gerçekleşen';
+  static const String pdfDiffMin = 'Fark (dk)';
+  static const String statTotalHours = 'Toplam Saat';
+  static const String statOvertimeHours = 'Mesai Saat';
+  static const String statWorkDays = 'İş Günü';
+  static const String statAbsent = 'Devamsız';
+  static const String statLate = 'Geç Gelme';
+  static const String statEarly = 'Erken Çıkma';
+  static const String chartSixMonths = 'Son 6 ay';
+  static const String chartWeekHours = 'Bu hafta günlük çalışma (saat)';
 }

@@ -3,6 +3,9 @@ import '../../main.dart';
 import '../../constants/app_theme.dart';
 import '../../constants/app_strings.dart';
 import '../../models/attendance_record.dart';
+import '../../services/pdf_export.dart';
+import '../../utils/date_utils.dart';
+import '../../widgets/charts.dart';
 import '../../widgets/common_widgets.dart';
 
 /// activity_attendance_report.xml + item_attendance.xml birebir karşılığı
@@ -64,6 +67,12 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen>
             icon: const Icon(Icons.arrow_back_ios_new, size: 20),
             onPressed: () => Navigator.pop(context)),
         title: Text(widget.personName ?? AppStrings.titleAttendanceReport),
+        actions: [
+          IconButton(
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              tooltip: AppStrings.exportPdf,
+              onPressed: _records.isEmpty ? null : _export),
+        ],
         bottom: TabBar(
             controller: _tab,
             labelColor: AppColors.white,
@@ -86,9 +95,68 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen>
                       ? const EmptyState(message: 'Kayıt bulunamadı')
                       : ListView.builder(
                           padding: const EdgeInsets.all(AppDimens.spacingSm),
-                          itemCount: _records.length,
-                          itemBuilder: (_, i) => _AttItem(r: _records[i]))),
+                          itemCount: _records.length + (_showChart ? 1 : 0),
+                          itemBuilder: (_, i) {
+                            if (_showChart) {
+                              if (i == 0) return _weekChart();
+                              return _AttItem(r: _records[i - 1]);
+                            }
+                            return _AttItem(r: _records[i]);
+                          })),
     );
+  }
+
+  /// Haftalık sekmede günlük çalışma saatleri grafiği
+  bool get _showChart =>
+      _tab.index == 1 &&
+      _records.any((r) => (PdksDate.parseHours(r.workHours) ?? 0) > 0);
+
+  Widget _weekChart() {
+    final recs = _records.reversed.toList(); // eskiden yeniye
+    return PdksCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text(AppStrings.chartWeekHours,
+            style: TextStyle(
+                fontSize: AppDimens.textSubtitle,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary)),
+        const SizedBox(height: AppDimens.spacingMd),
+        PdksBarChart(
+          height: 170,
+          labels: recs.map((r) {
+            final d = PdksDate.parseDay(r.date);
+            if ((r.dayName ?? '').length >= 3) {
+              return r.dayName!.substring(0, 3);
+            }
+            return d == null ? '' : '${d.day}';
+          }).toList(),
+          primary:
+              recs.map((r) => PdksDate.parseHours(r.workHours) ?? 0).toList(),
+          secondary: recs
+              .map((r) => PdksDate.parseHours(r.overtimeHours) ?? 0)
+              .toList(),
+        ),
+        const SizedBox(height: AppDimens.spacingSm),
+        const ChartLegend(items: [
+          (AppColors.primary, AppStrings.pdfWork),
+          (AppColors.statusInfo, AppStrings.pdfOvertime),
+        ]),
+      ]),
+    );
+  }
+
+  Future<void> _export() async {
+    try {
+      await PdfExport.attendance(
+          personName: widget.personName ?? sessionManager.personnelName,
+          period: _tab.index == 0 ? AppStrings.tabDaily : AppStrings.tabWeekly,
+          records: _records);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text(AppStrings.pdfFailed)));
+      }
+    }
   }
 }
 

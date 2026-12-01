@@ -14,6 +14,9 @@ class LeaveRequest {
   final String leaveType;
   final double remainingDays;
 
+  /// Sunucu `remaining_days` alanını gönderdiyse değeri, göndermediyse null
+  final double? remainingDaysRaw;
+
   LeaveRequest(
       {this.id,
       this.personnelName,
@@ -26,7 +29,8 @@ class LeaveRequest {
       this.reason,
       this.status,
       this.requestDate,
-      this.remainingDays = 0});
+      this.remainingDays = 0,
+      this.remainingDaysRaw});
 
   String get leaveTypeDisplay {
     switch (leaveType) {
@@ -53,6 +57,13 @@ class LeaveRequest {
         reason: j['reason'],
         status: j['status'],
         requestDate: j['request_date'],
-        remainingDays: (j['remaining_days'] ?? 0).toDouble(),
+        remainingDays: _toDouble(j['remaining_days']) ?? 0,
+        remainingDaysRaw: _toDouble(j['remaining_days']),
       );
+
+  static double? _toDouble(Object? v) {
+    if (v == null) return null;
+    if (v is num) return v.toDouble();
+    return double.tryParse(v.toString().replaceAll(',', '.'));
+  }
 }

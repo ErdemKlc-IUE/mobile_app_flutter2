@@ -6,6 +6,7 @@ import '../../constants/app_theme.dart';
 import '../../constants/app_strings.dart';
 import '../../constants/app_constants.dart';
 import '../../models/late_early_record.dart';
+import '../../services/pdf_export.dart';
 import '../../widgets/common_widgets.dart';
 
 /// activity_late_early_list.xml + item_late_early.xml
@@ -150,6 +151,23 @@ class _LateEarlyListScreenState extends State<LateEarlyListScreen>
               icon: const Icon(Icons.calendar_month),
               tooltip: AppStrings.pickDate,
               onPressed: _pickDate),
+          IconButton(
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              tooltip: AppStrings.exportPdf,
+              onPressed: _all.isEmpty
+                  ? null
+                  : () async {
+                      try {
+                        await PdfExport.lateEarly(
+                            dayLabel: dateLabel, records: _all);
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                  content: Text(AppStrings.pdfFailed)));
+                        }
+                      }
+                    }),
         ],
         bottom: TabBar(
             controller: _tab,

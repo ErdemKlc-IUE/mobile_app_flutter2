@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
 import '../../main.dart';
 import '../../constants/app_theme.dart';
 import '../../constants/app_strings.dart';
@@ -18,7 +20,9 @@ class LocationCheckInScreen extends StatefulWidget {
 
 class _LocationCheckInScreenState extends State<LocationCheckInScreen>
     with WidgetsBindingObserver {
-  double _lat = 0, _lng = 0;
+  double _lat = 0, _lng = 0, _acc = 0;
+  final MapController _map = MapController();
+  bool _mapReady = false;
   bool _locationReady = false, _isLoading = false, _btnEnabled = false;
   String _status = 'Konum alınıyor...';
   String _locationInfo = 'Koordinatlar bekleniyor';
@@ -95,6 +99,7 @@ class _LocationCheckInScreenState extends State<LocationCheckInScreen>
         _locationReady = true;
         _btnEnabled = true;
         _status = AppStrings.locationReady;
+        _acc = pos.accuracy;
         _locationInfo =
             '${_lat.toStringAsFixed(6)}, ${_lng.toStringAsFixed(6)} (±${pos.accuracy.toStringAsFixed(0)}m)';
       });
@@ -142,6 +147,64 @@ class _LocationCheckInScreenState extends State<LocationCheckInScreen>
     });
   }
 
+  /// OpenStreetMap üzerinde yalnızca personelin anlık konumu ve doğruluk dairesi
+  Widget _mapView() {
+    final p = LatLng(_lat, _lng);
+    if (_mapReady) {
+      // Konum güncellendikçe haritayı ortala
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        try {
+          _map.move(p, _map.camera.zoom);
+        } catch (_) {}
+      });
+    }
+    return Container(
+      height: 220,
+      margin: const EdgeInsets.only(bottom: AppDimens.spacingLg),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppDimens.cardRadius),
+        border: Border.all(color: AppColors.divider),
+      ),
+      child: FlutterMap(
+        mapController: _map,
+        options: MapOptions(
+          initialCenter: p,
+          initialZoom: 17,
+          onMapReady: () => _mapReady = true,
+          interactionOptions: const InteractionOptions(
+              flags: InteractiveFlag.pinchZoom | InteractiveFlag.drag),
+        ),
+        children: [
+          TileLayer(
+            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            userAgentPackageName: 'tr.com.onlinepdks.mobile',
+          ),
+          CircleLayer(circles: [
+            CircleMarker(
+              point: p,
+              radius: _acc.clamp(5, 500).toDouble(),
+              useRadiusInMeter: true,
+              color: AppColors.primary.withValues(alpha: 0.15),
+              borderColor: AppColors.primary,
+              borderStrokeWidth: 1.5,
+            ),
+          ]),
+          MarkerLayer(markers: [
+            Marker(
+              point: p,
+              width: 36,
+              height: 36,
+              child: const Icon(Icons.location_on,
+                  color: AppColors.primaryDark, size: 36),
+            ),
+          ]),
+          SimpleAttributionLayer.singleLink(text: '© OpenStreetMap'),
+        ],
+      ),
+    );
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -157,20 +220,23 @@ class _LocationCheckInScreenState extends State<LocationCheckInScreen>
       appBar: const PdksToolbar(title: AppStrings.titleLocationCheckin),
       backgroundColor: AppColors.background,
       body: Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppDimens.spacingLg),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            // Durum ikonu — 120x120 gradient kutu
-            Container(
-              width: 120,
-              height: 120,
-              margin: const EdgeInsets.only(bottom: AppDimens.spacingLg),
-              decoration:
-                  const BoxDecoration(gradient: AppColors.orangeGradient),
-              padding: const EdgeInsets.all(30),
-              child: const Icon(Icons.my_location,
-                  color: AppColors.white, size: 60),
-            ),
+            // Konum hazırsa harita, değilse 120x120 gradient ikon
+            if (_locationReady)
+              _mapView()
+            else
+              Container(
+                width: 120,
+                height: 120,
+                margin: const EdgeInsets.only(bottom: AppDimens.spacingLg),
+                decoration:
+                    const BoxDecoration(gradient: AppColors.orangeGradient),
+                padding: const EdgeInsets.all(30),
+                child: const Icon(Icons.my_location,
+                    color: AppColors.white, size: 60),
+              ),
 
             Text(_status,
                 textAlign: TextAlign.center,
