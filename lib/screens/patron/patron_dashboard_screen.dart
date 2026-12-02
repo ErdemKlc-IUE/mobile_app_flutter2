@@ -270,13 +270,8 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
         const SizedBox(height: AppDimens.spacingSm),
 
         // 3x2 Özet grid
-        GridView.count(
-          crossAxisCount: 3,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 1.3,
+        FitGrid(
+          columns: 3,
           children: [
             SummaryBox(
                 label: AppStrings.sumTotal,
@@ -369,13 +364,8 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
           ),
         ]),
         const SizedBox(height: AppDimens.spacingSm),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 1.8,
+        FitGrid(
+          columns: 2,
           children: [
             _ApprovalMiniCard(
                 label: AppStrings.leaveAnnual,
@@ -522,7 +512,8 @@ class _ApprovalMiniCard extends StatelessWidget {
         splashColor: const Color(0x22FF6D00),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(AppDimens.spacingSm),
+          padding: const EdgeInsets.symmetric(
+              horizontal: AppDimens.spacingSm, vertical: 12),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             Text('$count',
                 style: const TextStyle(

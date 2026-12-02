@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../constants/app_strings.dart';
+import '../../utils/tr_text.dart';
 import '../../constants/app_theme.dart';
 import '../../models/personnel_info.dart';
 import '../../widgets/common_widgets.dart';
@@ -140,7 +141,7 @@ class PersonnelProfileScreen extends StatelessWidget {
     final parts =
         name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
     if (parts.isEmpty) return '?';
-    if (parts.length == 1) return parts.first[0].toUpperCase();
-    return (parts.first[0] + parts.last[0]).toUpperCase();
+    if (parts.length == 1) return TrText.upper(parts.first[0]);
+    return TrText.upper(parts.first[0] + parts.last[0]);
   }
 }

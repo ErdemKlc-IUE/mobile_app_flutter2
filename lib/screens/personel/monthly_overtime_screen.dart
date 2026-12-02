@@ -186,40 +186,32 @@ class _MonthlyOvertimeScreenState extends State<MonthlyOvertimeScreen> {
                             color: AppColors.textPrimary)),
                     const SizedBox(height: AppDimens.spacingMd),
                     // 2x3 GridLayout karşılığı
-                    GridView.count(
-                        crossAxisCount: 2,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        mainAxisSpacing: 8,
-                        crossAxisSpacing: 8,
-                        childAspectRatio: 1.5,
-                        children: [
-                          _StatBox(
-                              label: AppStrings.statTotalHours,
-                              value: _data!.totalWorkHours.toStringAsFixed(1),
-                              color: AppColors.primary),
-                          _StatBox(
-                              label: AppStrings.statOvertimeHours,
-                              value:
-                                  _data!.totalOvertimeHours.toStringAsFixed(1),
-                              color: AppColors.accent),
-                          _StatBox(
-                              label: AppStrings.statWorkDays,
-                              value: '${_data!.totalWorkDays}',
-                              color: AppColors.statusSuccess),
-                          _StatBox(
-                              label: AppStrings.statAbsent,
-                              value: '${_data!.absentDays}',
-                              color: AppColors.statusDanger),
-                          _StatBox(
-                              label: AppStrings.statLate,
-                              value: '${_data!.lateCount}',
-                              color: AppColors.statusWarning),
-                          _StatBox(
-                              label: AppStrings.statEarly,
-                              value: '${_data!.earlyLeaveCount}',
-                              color: AppColors.statusEarly),
-                        ]),
+                    FitGrid(columns: 2, children: [
+                      _StatBox(
+                          label: AppStrings.statTotalHours,
+                          value: _data!.totalWorkHours.toStringAsFixed(1),
+                          color: AppColors.primary),
+                      _StatBox(
+                          label: AppStrings.statOvertimeHours,
+                          value: _data!.totalOvertimeHours.toStringAsFixed(1),
+                          color: AppColors.accent),
+                      _StatBox(
+                          label: AppStrings.statWorkDays,
+                          value: '${_data!.totalWorkDays}',
+                          color: AppColors.statusSuccess),
+                      _StatBox(
+                          label: AppStrings.statAbsent,
+                          value: '${_data!.absentDays}',
+                          color: AppColors.statusDanger),
+                      _StatBox(
+                          label: AppStrings.statLate,
+                          value: '${_data!.lateCount}',
+                          color: AppColors.statusWarning),
+                      _StatBox(
+                          label: AppStrings.statEarly,
+                          value: '${_data!.earlyLeaveCount}',
+                          color: AppColors.statusEarly),
+                    ]),
                   ])),
             const SizedBox(height: AppDimens.spacingSm),
             _trendCard(),

@@ -13,13 +13,14 @@ void main() {
     AppStrings.isEnglish = true;
     expect(AppStrings.btnOk, 'OK');
     expect(AppStrings.dateLocale, 'en_US');
-    expect(AppStrings.checkinConfirmRecent('08:57', 'in'),
-        contains('check-in'));
+    expect(
+        AppStrings.checkinConfirmRecent('08:57', 'in'), contains('check-in'));
   });
 
   test('süre biçimi dile göre', () {
     AppStrings.isEnglish = false;
-    expect(PdksDate.duration(const Duration(hours: 3, minutes: 25)), '3 sa 25 dk');
+    expect(
+        PdksDate.duration(const Duration(hours: 3, minutes: 25)), '3 sa 25 dk');
     AppStrings.isEnglish = true;
     expect(PdksDate.duration(const Duration(minutes: 40)), '40 min');
   });

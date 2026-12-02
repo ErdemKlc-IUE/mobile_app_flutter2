@@ -29,63 +29,76 @@ class ModuleSelectionScreen extends StatelessWidget {
           ),
 
           SafeArea(
-            child: Column(
-              children: [
-                // Başlık
-                const SizedBox(height: 40),
-                Text(AppStrings.appName,
-                    style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.white)),
-                const SizedBox(height: 8),
-                Text(AppStrings.appSubtitle,
-                    style: TextStyle(
-                        fontSize: AppDimens.textBody,
-                        color: AppColors.white.withValues(alpha: 0.8))),
+            // Küçük ekranda ve büyük yazı boyutunda kaydırılabilir; yer
+            // varken logo kartlarla sürüm yazısı arasında ortalanır.
+            child: LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: box.maxHeight),
+                  child: IntrinsicHeight(
+                    child: Column(
+                      children: [
+                        // Başlık
+                        const SizedBox(height: 40),
+                        Text(AppStrings.appName,
+                            style: TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.white)),
+                        const SizedBox(height: 8),
+                        Text(AppStrings.appSubtitle,
+                            style: TextStyle(
+                                fontSize: AppDimens.textBody,
+                                color: AppColors.white.withValues(alpha: 0.8))),
 
-                const SizedBox(height: 60),
+                        const SizedBox(height: 60),
 
-                // Kartlar
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: AppDimens.spacingLg),
-                  child: Column(children: [
-                    // Patron Kartı
-                    _ModuleCard(
-                      icon: Icons.settings,
-                      title: AppStrings.modulePatron,
-                      subtitle: AppStrings.modulePatronSubtitle,
-                      onTap: () => _go(context, ModuleType.patron),
+                        // Kartlar
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: AppDimens.spacingLg),
+                          child: Column(children: [
+                            // Patron Kartı
+                            _ModuleCard(
+                              icon: Icons.settings,
+                              title: AppStrings.modulePatron,
+                              subtitle: AppStrings.modulePatronSubtitle,
+                              onTap: () => _go(context, ModuleType.patron),
+                            ),
+                            const SizedBox(height: AppDimens.spacingMd),
+                            // Personel Kartı
+                            _ModuleCard(
+                              icon: Icons.calendar_today,
+                              title: AppStrings.modulePersonel,
+                              subtitle: AppStrings.modulePersonelSubtitle,
+                              onTap: () => _go(context, ModuleType.personel),
+                            ),
+                          ]),
+                        ),
+
+                        const Spacer(),
+
+                        // Alt logo alanı — kartlar ile alt çizgi arasında dikey orta
+                        Center(
+                          child: Image.asset('assets/images/logo.png',
+                              height: box.maxHeight < 700 ? 120 : 200),
+                        ),
+
+                        const Spacer(),
+
+                        Padding(
+                          padding: const EdgeInsets.only(
+                              bottom: AppDimens.spacingMd),
+                          child: Text(AppStrings.versionLabel(appVersion),
+                              style: TextStyle(
+                                  fontSize: AppDimens.textCaption,
+                                  color: AppColors.textHint)),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: AppDimens.spacingMd),
-                    // Personel Kartı
-                    _ModuleCard(
-                      icon: Icons.calendar_today,
-                      title: AppStrings.modulePersonel,
-                      subtitle: AppStrings.modulePersonelSubtitle,
-                      onTap: () => _go(context, ModuleType.personel),
-                    ),
-                  ]),
+                  ),
                 ),
-
-                const Spacer(),
-
-                // Alt logo alanı — kartlar ile alt çizgi arasında dikey orta
-                Center(
-                  child: Image.asset('assets/images/logo.png', height: 200),
-                ),
-
-                const Spacer(),
-
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppDimens.spacingMd),
-                  child: Text(AppStrings.versionLabel(appVersion),
-                      style: TextStyle(
-                          fontSize: AppDimens.textCaption,
-                          color: AppColors.textHint)),
-                ),
-              ],
+              ),
             ),
           ),
         ],

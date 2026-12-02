@@ -84,7 +84,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(children: [
         // ═══ Bildirimler ═══
         _section(AppStrings.settingsNotifications),
-        Container(
+        Material(
           color: AppColors.cardBackground,
           child: Column(children: [
             SwitchListTile(
@@ -116,7 +116,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         // ═══ Hatırlatıcılar (personel) ═══
         if (!_isPatron) ...[
           _section(AppStrings.settingsReminders),
-          Container(
+          Material(
             color: AppColors.cardBackground,
             child: Column(children: [
               SwitchListTile(
@@ -196,7 +196,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
         // ═══ Güvenlik ═══
         _section(AppStrings.settingsSecurity),
-        Container(
+        Material(
           color: AppColors.cardBackground,
           child: SwitchListTile(
             secondary: const Icon(Icons.fingerprint),
@@ -221,7 +221,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
         // ═══ Görünüm ═══
         _section(AppStrings.settingsAppearance),
-        Container(
+        Material(
           color: AppColors.cardBackground,
           child: Column(children: [
             ListTile(
@@ -273,7 +273,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
         // ═══ Hakkında ═══
         _section(AppStrings.settingsAbout),
-        Container(
+        Material(
           color: AppColors.cardBackground,
           child: ListTile(
             leading: const Icon(Icons.info_outline),

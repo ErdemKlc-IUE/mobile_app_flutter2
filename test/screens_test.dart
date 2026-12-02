@@ -1,0 +1,153 @@
+// Tüm ana ekranları açık/koyu temada, küçük ekranda, büyük yazıda ve
+// alt navigasyon çubuğu payıyla çizer. Taşma (overflow) ya da başka bir
+// çizim hatası testi başarısız yapar.
+//
+// Ekran görüntüsü üretmek için:
+//   flutter test test/screens_test.dart --update-goldens --dart-define=SCREENSHOTS=true
+// Görüntüler test/screenshots/ altına yazılır (repoya eklenmez).
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:online_pdks/models/personnel_info.dart';
+import 'package:online_pdks/screens/login_screen.dart';
+import 'package:online_pdks/screens/module_selection_screen.dart';
+import 'package:online_pdks/screens/notification_history_screen.dart';
+import 'package:online_pdks/screens/patron/approval_list_screen.dart';
+import 'package:online_pdks/screens/patron/late_early_list_screen.dart';
+import 'package:online_pdks/screens/patron/leave_calendar_screen.dart';
+import 'package:online_pdks/screens/patron/patron_dashboard_screen.dart';
+import 'package:online_pdks/screens/patron/pending_requests_screen.dart';
+import 'package:online_pdks/screens/patron/personnel_detail_screen.dart';
+import 'package:online_pdks/screens/patron/personnel_profile_screen.dart';
+import 'package:online_pdks/screens/personel/advance_request_screen.dart';
+import 'package:online_pdks/screens/personel/attendance_report_screen.dart';
+import 'package:online_pdks/screens/personel/leave_request_screen.dart';
+import 'package:online_pdks/screens/personel/monthly_overtime_screen.dart';
+import 'package:online_pdks/screens/personel/personel_dashboard_screen.dart';
+import 'package:online_pdks/screens/settings_screen.dart';
+
+import 'package:online_pdks/widgets/checkin_result_dialog.dart';
+
+import 'support/fake_env.dart';
+
+const _screenshots = bool.fromEnvironment('SCREENSHOTS');
+
+final _person = PersonnelInfo(
+    id: 101,
+    name: 'İsmail Çelik',
+    department: 'İnsan Kaynakları',
+    checkIn: '08:13',
+    status: 'active',
+    isInside: true);
+
+final Map<String, Widget Function()> _patronScreens = {
+  'patron-ana': () => const PatronDashboardScreen(),
+  'patron-personel-detay': () => const PersonnelDetailScreen(),
+  'patron-personel-profil': () => PersonnelProfileScreen(person: _person),
+  'patron-bekleyen': () => const PendingRequestsScreen(),
+  'patron-onay-izin': () => const ApprovalListScreen(type: 'leave'),
+  'patron-izin-takvimi': () => const LeaveCalendarScreen(),
+  'patron-gec-erken': () => const LateEarlyListScreen(),
+  'patron-ayarlar': () => const SettingsScreen(),
+  'patron-bildirim-gecmisi': () => const NotificationHistoryScreen(),
+};
+
+final Map<String, Widget Function()> _personelScreens = {
+  'personel-ana': () => const PersonelDashboardScreen(),
+  'personel-devam': () => const AttendanceReportScreen(),
+  'personel-mesai': () => const MonthlyOvertimeScreen(),
+  'personel-izin': () => const LeaveRequestScreen(),
+  'personel-avans': () => const AdvanceRequestScreen(),
+  'personel-ayarlar': () => const SettingsScreen(),
+  'modul-secimi': () => const ModuleSelectionScreen(),
+  'giris-personel': () => const LoginScreen(moduleType: 'personel'),
+  'giris-patron': () => const LoginScreen(moduleType: 'patron'),
+};
+
+void _group(String name, bool patron, Map<String, Widget Function()> screens) {
+  group(name, () {
+    setUp(() async {
+      await setUpFakeApp(patron: patron);
+      await loadRealFonts();
+    });
+
+    for (final entry in screens.entries) {
+      for (final dark in [false, true]) {
+        for (final vp in viewports) {
+          final id = '${entry.key}_${dark ? 'koyu' : 'acik'}_${vp.name}';
+          testWidgets(id, (tester) async {
+            addTearDown(() => resetView(tester));
+            final errors = <FlutterErrorDetails>[];
+            final previous = FlutterError.onError;
+            FlutterError.onError = errors.add;
+            await pumpScreen(tester, entry.value(), vp: vp, dark: dark);
+            FlutterError.onError = previous;
+            final error =
+                errors.isEmpty ? tester.takeException() : errors.first;
+            if (_screenshots) {
+              autoUpdateGoldenFiles = true;
+              await expectLater(find.byType(MaterialApp),
+                  matchesGoldenFile('screenshots/$id.png'));
+            }
+            if (error != null) fail('$id: $error');
+          });
+        }
+      }
+    }
+  });
+}
+
+/// Diyalog açan bir düğme; test düğmeye basıp diyaloğu çizer.
+class _DialogHost extends StatelessWidget {
+  const _DialogHost(this.open);
+  final void Function(BuildContext) open;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+      body: Center(
+          child: Builder(
+              builder: (c) => TextButton(
+                  onPressed: () => open(c), child: const Text('ac')))));
+}
+
+final Map<String, void Function(BuildContext)> _dialogs = {
+  'diyalog-giris-basarili': (c) => showCheckinResultDialog(c,
+      success: true, direction: 'in', time: '08:50', personName: 'Işıl Şahin'),
+  'diyalog-giris-hata': (c) => showCheckinResultDialog(c,
+      success: false, message: 'Sunucuya ulaşılamadı'),
+  'diyalog-onay': (c) => showCheckinConfirmDialog(c,
+      title: 'Tekrar kayıt',
+      message: '5 dakika önce giriş yaptınız. Yine de devam edilsin mi?'),
+};
+
+void main() {
+  _group('patron', true, _patronScreens);
+  _group('personel', false, _personelScreens);
+
+  group('diyaloglar', () {
+    setUp(() async {
+      await setUpFakeApp(patron: false);
+      await loadRealFonts();
+    });
+    for (final entry in _dialogs.entries) {
+      for (final dark in [false, true]) {
+        final vp = viewports[1];
+        final id = '${entry.key}_${dark ? 'koyu' : 'acik'}_${vp.name}';
+        testWidgets(id, (tester) async {
+          addTearDown(() => resetView(tester));
+          await pumpScreen(tester, _DialogHost(entry.value),
+              vp: vp, dark: dark);
+          await tester.tap(find.text('ac'));
+          for (var i = 0; i < 10; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          final error = tester.takeException();
+          if (_screenshots) {
+            autoUpdateGoldenFiles = true;
+            await expectLater(find.byType(MaterialApp),
+                matchesGoldenFile('screenshots/$id.png'));
+          }
+          if (error != null) fail('$id: $error');
+        });
+      }
+    }
+  });
+}

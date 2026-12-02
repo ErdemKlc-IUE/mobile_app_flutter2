@@ -208,7 +208,7 @@ class _AttItem extends StatelessWidget {
         Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
+          Wrap(crossAxisAlignment: WrapCrossAlignment.end, children: [
             Text(AppStrings.reportIn,
                 style: TextStyle(
                     fontSize: AppDimens.textCaption,

@@ -585,7 +585,7 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
           const SizedBox(height: AppDimens.spacingLg),
           // QR kart
           Material(
-            color: AppColors.white,
+            color: AppColors.cardBackground,
             borderRadius: BorderRadius.circular(16),
             elevation: 4,
             child: SizedBox(

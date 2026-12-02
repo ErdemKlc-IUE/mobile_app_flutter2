@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../main.dart';
 import '../../constants/app_theme.dart';
 import '../../constants/app_strings.dart';
+import '../../utils/tr_text.dart';
 import '../../constants/app_constants.dart';
 import '../../models/personnel_info.dart';
 import '../../models/dashboard_summary.dart';
@@ -87,26 +88,13 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
       if (_statusF != null && p.status != _statusF) return false;
       // "Sadece içeridekiler" kutusu — durum filtresiyle birlikte de çalışır
       if (_insideOnly && !p.isInside) return false;
-      if (_query.trim().isNotEmpty &&
-          !_norm(p.name).contains(_norm(_query.trim()))) {
+      if (_query.trim().isNotEmpty && !TrText.contains(p.name, _query)) {
         return false;
       }
       return true;
     }).toList();
     _sortList();
   }
-
-  /// Türkçe karakter ve büyük/küçük harf duyarsız arama
-  static String _norm(String s) => s
-      .replaceAll('İ', 'i')
-      .replaceAll('I', 'ı')
-      .toLowerCase()
-      .replaceAll('ı', 'i')
-      .replaceAll('ş', 's')
-      .replaceAll('ğ', 'g')
-      .replaceAll('ü', 'u')
-      .replaceAll('ö', 'o')
-      .replaceAll('ç', 'c');
 
   static const _statusOrder = [
     PersonnelStatus.active,
@@ -118,7 +106,7 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
 
   void _sortList() {
     int byName(PersonnelInfo a, PersonnelInfo b) =>
-        _norm(a.name).compareTo(_norm(b.name));
+        TrText.compare(a.name, b.name);
     switch (_sort) {
       case _PersonnelSort.name:
         _filtered.sort(byName);
@@ -276,7 +264,7 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
                   : ListView(children: [
                       // Departman filtre
                       Container(
-                          color: AppColors.white,
+                          color: AppColors.cardBackground,
                           padding: const EdgeInsets.all(AppDimens.spacingMd),
                           child: Row(children: [
                             Text(AppStrings.departmentLabel,
@@ -323,50 +311,43 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
                           padding: const EdgeInsets.all(AppDimens.spacingMd),
                           child: PdksCard(
                             padding: const EdgeInsets.all(AppDimens.spacingSm),
-                            child: GridView.count(
-                                crossAxisCount: 3,
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                mainAxisSpacing: 8,
-                                crossAxisSpacing: 8,
-                                childAspectRatio: 1.0,
-                                children: [
-                                  SummaryBox(
-                                      label: AppStrings.sumTotal,
-                                      value: '${_sum.totalCount}',
-                                      valueColor: AppColors.statusInfo,
-                                      onTap: _clearFilters),
-                                  SummaryBox(
-                                      label: AppStrings.sumActiveWorker,
-                                      value: '${_sum.activeCount}',
-                                      valueColor: AppColors.statusSuccess,
-                                      onTap: () =>
-                                          _onStatusTap(PersonnelStatus.active)),
-                                  SummaryBox(
-                                      label: AppStrings.sumOnLeave,
-                                      value: '${_sum.onLeaveCount}',
-                                      valueColor: AppColors.accent,
-                                      onTap: () => _onStatusTap(
-                                          PersonnelStatus.onLeave)),
-                                  SummaryBox(
-                                      label: AppStrings.sumAbsent,
-                                      value: '${_sum.absentCount}',
-                                      valueColor: AppColors.statusDanger,
-                                      onTap: () =>
-                                          _onStatusTap(PersonnelStatus.absent)),
-                                  SummaryBox(
-                                      label: AppStrings.sumLate,
-                                      value: '${_sum.lateCount}',
-                                      valueColor: AppColors.statusWarning,
-                                      onTap: () =>
-                                          _onStatusTap(PersonnelStatus.late)),
-                                  SummaryBox(
-                                      label: AppStrings.sumEarly,
-                                      value: '${_sum.earlyLeaveCount}',
-                                      valueColor: AppColors.statusEarly,
-                                      onTap: () =>
-                                          _onStatusTap(PersonnelStatus.early)),
-                                ]),
+                            child: FitGrid(columns: 3, children: [
+                              SummaryBox(
+                                  label: AppStrings.sumTotal,
+                                  value: '${_sum.totalCount}',
+                                  valueColor: AppColors.statusInfo,
+                                  onTap: _clearFilters),
+                              SummaryBox(
+                                  label: AppStrings.sumActiveWorker,
+                                  value: '${_sum.activeCount}',
+                                  valueColor: AppColors.statusSuccess,
+                                  onTap: () =>
+                                      _onStatusTap(PersonnelStatus.active)),
+                              SummaryBox(
+                                  label: AppStrings.sumOnLeave,
+                                  value: '${_sum.onLeaveCount}',
+                                  valueColor: AppColors.accent,
+                                  onTap: () =>
+                                      _onStatusTap(PersonnelStatus.onLeave)),
+                              SummaryBox(
+                                  label: AppStrings.sumAbsent,
+                                  value: '${_sum.absentCount}',
+                                  valueColor: AppColors.statusDanger,
+                                  onTap: () =>
+                                      _onStatusTap(PersonnelStatus.absent)),
+                              SummaryBox(
+                                  label: AppStrings.sumLate,
+                                  value: '${_sum.lateCount}',
+                                  valueColor: AppColors.statusWarning,
+                                  onTap: () =>
+                                      _onStatusTap(PersonnelStatus.late)),
+                              SummaryBox(
+                                  label: AppStrings.sumEarly,
+                                  value: '${_sum.earlyLeaveCount}',
+                                  valueColor: AppColors.statusEarly,
+                                  onTap: () =>
+                                      _onStatusTap(PersonnelStatus.early)),
+                            ]),
                           )),
 
                       // ═══ Şu an içeride — seçilebilir filtre kutusu ═══

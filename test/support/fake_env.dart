@@ -1,0 +1,341 @@
+// Test ortamı: sahte oturum ve sahte API ile ekranları giriş bilgisi
+// olmadan çizmek için.
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
+import 'package:online_pdks/constants/app_constants.dart';
+import 'package:online_pdks/constants/app_strings.dart';
+import 'package:online_pdks/constants/app_theme.dart';
+import 'package:online_pdks/main.dart' as app;
+import 'package:online_pdks/models/advance_request.dart';
+import 'package:online_pdks/models/api_response.dart';
+import 'package:online_pdks/models/approval_request.dart';
+import 'package:online_pdks/models/attendance_record.dart';
+import 'package:online_pdks/models/dashboard_summary.dart';
+import 'package:online_pdks/models/department.dart';
+import 'package:online_pdks/models/late_early_record.dart';
+import 'package:online_pdks/models/leave_request.dart';
+import 'package:online_pdks/models/monthly_overtime.dart';
+import 'package:online_pdks/models/personnel_info.dart';
+import 'package:online_pdks/services/api_service.dart';
+import 'package:online_pdks/services/app_settings.dart';
+import 'package:online_pdks/services/check_in_guard.dart';
+import 'package:online_pdks/services/session_manager.dart';
+import 'package:online_pdks/widgets/app_shell.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class FakeSession extends SessionManager {
+  FakeSession({required this.patron});
+  final bool patron;
+
+  @override
+  bool get isLoggedIn => true;
+  @override
+  bool get isPatron => patron;
+  @override
+  String get moduleType => patron ? ModuleType.patron : ModuleType.personel;
+  @override
+  String get companyCode => 'DEMO';
+  @override
+  String get token => 'test';
+  @override
+  int get personnelId => patron ? 43 : 42;
+  @override
+  String get personnelName => patron ? 'Ayşe Yönetici' : 'Işıl Şahin';
+}
+
+final _dmy = DateFormat('dd.MM.yyyy');
+String _d(int daysAgo) =>
+    _dmy.format(DateTime.now().subtract(Duration(days: daysAgo)));
+
+class FakeApiService extends ApiService {
+  FakeApiService(super.session);
+
+  static const _names = [
+    'Işıl Şahin',
+    'İsmail Çelik',
+    'Ömer Faruk Güneş',
+    'Şule Yıldırım',
+    'Ümit Kaya',
+    'Çağla Doğan',
+    'Ahmet Yılmaz',
+    'Gülşen Öztürk',
+    'Mehmet Ali Karagöz',
+    'Zeynep Aydın',
+  ];
+  static const _depts = [
+    'Muhasebe',
+    'İnsan Kaynakları',
+    'Üretim',
+    'Bilgi İşlem'
+  ];
+  static const _st = [
+    'active',
+    'late',
+    'early',
+    'on_leave',
+    'absent',
+    'active'
+  ];
+
+  @override
+  Future<DashboardSummary> getDashboardSummary({int? departmentId}) async =>
+      DashboardSummary(
+          activeCount: 112,
+          totalCount: 128,
+          onLeaveCount: 6,
+          absentCount: 4,
+          lateCount: 7,
+          earlyLeaveCount: 3,
+          insideCount: 98,
+          departmentName: departmentId == null ? null : _depts[0]);
+
+  @override
+  Future<List<Department>> getDepartments() async => [
+        for (var i = 0; i < _depts.length; i++)
+          Department.fromJson({'id': i + 1, 'name': _depts[i]})
+      ];
+
+  @override
+  Future<List<PersonnelInfo>> getPersonnelList({int? departmentId}) async => [
+        for (var i = 0; i < _names.length; i++)
+          PersonnelInfo.fromJson({
+            'id': 100 + i,
+            'name': _names[i],
+            'department': _depts[i % _depts.length],
+            'check_in': i % 6 == 4
+                ? null
+                : '08:${(10 + i * 3).toString().padLeft(2, '0')}',
+            'check_out': i % 3 == 0 ? '17:45' : null,
+            'status': _st[i % _st.length],
+            'is_inside': i % 3 != 0,
+          })
+      ];
+
+  LeaveRequest _leave(int i, String status) => LeaveRequest.fromJson({
+        'id': '261005-00$i',
+        'personnel_name': _names[i % _names.length],
+        'department': _depts[i % _depts.length],
+        'leave_type': ['yillik', 'gunluk', 'saatlik'][i % 3],
+        'start_date': _d(-i - 2),
+        'end_date': _d(-i - 4),
+        'start_time': i % 3 == 2 ? '13:00' : null,
+        'end_time': i % 3 == 2 ? '17:00' : null,
+        'reason': 'Aile ziyareti için izin talebi',
+        'request_date': _d(i),
+        'status': status,
+        'remaining_days': 9,
+      });
+
+  AdvanceRequest _adv(int i, String status) => AdvanceRequest.fromJson({
+        'id': '261006-00$i',
+        'personnel_name': _names[(i + 3) % _names.length],
+        'department': _depts[(i + 1) % _depts.length],
+        'amount': 2500 + i * 750,
+        'reason': 'Kira ödemesi',
+        'request_date': _d(i),
+        'status': status,
+      });
+
+  @override
+  Future<List<LeaveRequest>> getPendingLeaveRequests(
+          {String? type, String? status}) async =>
+      [for (var i = 0; i < 4; i++) _leave(i, status ?? 'pending')]
+          .where((l) => type == null || l.leaveType == type)
+          .toList();
+
+  @override
+  Future<List<AdvanceRequest>> getPendingAdvanceRequests(
+          {String? status}) async =>
+      [for (var i = 0; i < 3; i++) _adv(i, status ?? 'pending')];
+
+  @override
+  Future<ApiResponse> approveRequest(ApprovalRequest request) async =>
+      ApiResponse(success: true);
+  @override
+  Future<ApiResponse> rejectRequest(ApprovalRequest request) async =>
+      ApiResponse(success: true);
+
+  @override
+  Future<List<LateEarlyRecord>> getLateEarlyReport({DateTime? date}) async => [
+        for (var i = 0; i < 6; i++)
+          LateEarlyRecord.fromJson({
+            'personnel_name': _names[i],
+            'department': _depts[i % _depts.length],
+            'scheduled_time': i.isEven ? '08:30' : '17:30',
+            'actual_time': i.isEven ? '08:5$i' : '17:0$i',
+            'difference_minutes': 20 + i,
+            'type': i.isEven ? 'late' : 'early',
+            'date': _d(1),
+          })
+      ];
+
+  AttendanceRecord _att(int daysAgo) => AttendanceRecord.fromJson({
+        'date': _d(daysAgo),
+        'day_name': DateFormat('EEEE', 'tr_TR')
+            .format(DateTime.now().subtract(Duration(days: daysAgo))),
+        'check_in': '08:${(5 + daysAgo * 4) % 60}'.padRight(5, '0'),
+        'check_out': daysAgo == 0 ? null : '18:1$daysAgo',
+        'work_hours': '9.5',
+        'overtime_hours': daysAgo.isEven ? '1.5' : '0',
+        'status': daysAgo == 3 ? 'late' : 'normal',
+      });
+
+  @override
+  Future<List<AttendanceRecord>> getDailyReport(int personnelId,
+          {bool allowCache = true}) async =>
+      [_att(0)];
+
+  @override
+  Future<List<AttendanceRecord>> getWeeklyReport(int personnelId) async =>
+      [for (var i = 0; i < 7; i++) _att(i)];
+
+  @override
+  Future<MonthlyOvertime> getMonthlyOvertime(
+          int personnelId, String month) async =>
+      MonthlyOvertime.fromJson({
+        'month': month,
+        'total_work_hours': 168.5,
+        'total_overtime_hours': 12.5,
+        'total_work_days': 21,
+        'absent_days': 1,
+        'late_count': 3,
+        'early_leave_count': 1,
+      });
+
+  @override
+  Future<List<LeaveRequest>> getLeaveHistory(int personnelId) async => [
+        _leave(0, 'approved'),
+        _leave(1, 'pending'),
+        _leave(2, 'rejected'),
+      ];
+
+  @override
+  Future<List<AdvanceRequest>> getAdvanceHistory(int personnelId) async =>
+      [_adv(0, 'approved'), _adv(1, 'pending')];
+}
+
+/// Global servisleri sahte olanlarla kurar.
+Future<void> setUpFakeApp({required bool patron}) async {
+  SharedPreferences.setMockInitialValues({});
+  await initializeDateFormatting('tr_TR', null);
+  await initializeDateFormatting('en_US', null);
+  app.sessionManager = FakeSession(patron: patron);
+  app.apiService = FakeApiService(app.sessionManager);
+  final prefs = await SharedPreferences.getInstance();
+  app.checkInGuard = CheckInGuard(prefs);
+  app.appSettings = await AppSettings.load();
+  app.appVersion = '1.5.1';
+  AppStrings.isEnglish = false;
+  _mockPlatformChannels();
+}
+
+void _mockPlatformChannels() {
+  final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  for (final name in [
+    'home_widget',
+    'dexterous.com/flutter/local_notifications',
+    'plugins.flutter.io/quick_actions_android',
+    'plugins.flutter.io/quick_actions',
+    'dev.fluttercommunity.plus/connectivity',
+    'plugins.flutter.io/local_auth',
+    'plugins.flutter.io/local_auth_android',
+  ]) {
+    m.setMockMethodCallHandler(MethodChannel(name), (_) async => null);
+  }
+}
+
+/// Testte gerçek yazı tiplerini (Roboto, Material Icons) yükler. Varsayılan
+/// test yazı tipi (Ahem) her harfi kare çizdiği için taşmaları abartır.
+bool _fontsLoaded = false;
+Future<void> loadRealFonts() async {
+  if (_fontsLoaded) return;
+  _fontsLoaded = true;
+  // flutter_tester: <sdk>/bin/cache/artifacts/engine/<platform>/flutter_tester
+  final exe = File(Platform.resolvedExecutable).parent;
+  var dir = '${exe.parent.parent.path}/material_fonts';
+  final root = Platform.environment['FLUTTER_ROOT'];
+  if (!Directory(dir).existsSync() && root != null) {
+    dir = '$root/bin/cache/artifacts/material_fonts';
+  }
+  Future<void> load(String family, List<String> files) async {
+    final loader = FontLoader(family);
+    for (final f in files) {
+      final file = File('$dir/$f');
+      if (!file.existsSync()) return;
+      loader
+          .addFont(Future.value(ByteData.view(file.readAsBytesSync().buffer)));
+    }
+    await loader.load();
+  }
+
+  const roboto = ['Roboto-Regular.ttf', 'Roboto-Bold.ttf', 'Roboto-Medium.ttf'];
+  await load('Roboto', roboto);
+  // Yazı tipi belirtilmeyen metinler testte 'FlutterTest' ailesiyle çizilir;
+  // cihazdaki gibi görünmesi için bu aileye de Roboto yüklenir.
+  await load('FlutterTest', roboto);
+  await load('MaterialIcons', ['MaterialIcons-Regular.otf']);
+}
+
+/// Ekran ölçüsü, yazı ölçeği ve sistem çubuğu payı ile bir test senaryosu.
+class Viewport {
+  const Viewport(this.name, this.size,
+      {this.textScale = 1.0, this.bottomInset = 0, this.topInset = 24});
+  final String name;
+  final Size size;
+  final double textScale;
+  final double bottomInset;
+  final double topInset;
+}
+
+const viewports = [
+  Viewport('kucuk', Size(360, 640)),
+  Viewport('kucuk-3tus-buyukyazi', Size(360, 640),
+      textScale: 1.3, bottomInset: 48),
+  Viewport('normal-3tus', Size(412, 915), bottomInset: 48),
+  Viewport('normal-buyukyazi', Size(412, 915), textScale: 1.5, bottomInset: 24),
+];
+
+/// [screen] widget'ını uygulama temasıyla ve verilen görünüm ayarıyla çizer.
+Future<void> pumpScreen(WidgetTester tester, Widget screen,
+    {required Viewport vp, required bool dark}) async {
+  AppColors.isDark = dark;
+  tester.view.physicalSize = vp.size * 3;
+  tester.view.devicePixelRatio = 3;
+  tester.view.padding =
+      FakeViewPadding(top: vp.topInset * 3, bottom: vp.bottomInset * 3);
+  tester.view.viewPadding =
+      FakeViewPadding(top: vp.topInset * 3, bottom: vp.bottomInset * 3);
+  tester.platformDispatcher.textScaleFactorTestValue = vp.textScale;
+  final theme = AppTheme.build();
+  await tester.pumpWidget(MaterialApp(
+    debugShowCheckedModeBanner: false,
+    locale: AppStrings.locale,
+    supportedLocales: const [Locale('tr', 'TR'), Locale('en', 'US')],
+    localizationsDelegates: const [
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+    theme: theme,
+    darkTheme: theme,
+    themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+    builder: buildAppShell,
+    home: screen,
+  ));
+  // Sahte API anında döner; animasyonlar ve gecikmeli yüklemeler için
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+void resetView(WidgetTester tester) {
+  tester.view.reset();
+  tester.platformDispatcher.clearTextScaleFactorTestValue();
+  AppColors.isDark = false;
+}

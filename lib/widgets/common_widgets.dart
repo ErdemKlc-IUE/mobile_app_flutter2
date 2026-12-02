@@ -130,7 +130,8 @@ class SummaryBox extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(AppDimens.spacingSm),
+        padding: const EdgeInsets.symmetric(
+            horizontal: AppDimens.spacingSm, vertical: 12),
         decoration: BoxDecoration(
           color: AppColors.cardBackground,
           borderRadius: BorderRadius.circular(AppDimens.cardRadius),
@@ -162,43 +163,44 @@ class StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     Color bg, fg;
     String text;
+    // bg her durumda fg'den türetilir (açık/koyu temaya göre)
     switch (status) {
       case 'approved':
-        bg = const Color(0xFFE8F5E9);
         fg = AppColors.statusSuccess;
+        bg = AppColors.statusBg(fg);
         text = AppStrings.statusApproved;
       case 'rejected':
-        bg = const Color(0xFFFFEBEE);
         fg = AppColors.statusDanger;
+        bg = AppColors.statusBg(fg);
         text = AppStrings.statusRejected;
       case 'pending':
-        bg = const Color(0xFFFFF8E1);
         fg = AppColors.statusWarning;
+        bg = AppColors.statusBg(fg);
         text = AppStrings.statusPending;
       case 'normal':
-        bg = const Color(0xFFE8F5E9);
         fg = AppColors.statusSuccess;
+        bg = AppColors.statusBg(fg);
         text = AppStrings.stNormal;
       case 'late':
-        bg = const Color(0xFFFFEBEE);
         fg = AppColors.statusDanger;
+        bg = AppColors.statusBg(fg);
         text = AppStrings.stLate;
       case 'early':
-        bg = const Color(0xFFFBE9E7);
         fg = AppColors.statusEarly;
+        bg = AppColors.statusBg(fg);
         text = AppStrings.stEarly;
       case 'absent':
-        bg = const Color(0xFFFFEBEE);
         fg = AppColors.statusDanger;
+        bg = AppColors.statusBg(fg);
         text = AppStrings.stAbsent;
       case 'leave':
       case 'on_leave':
-        bg = const Color(0xFFE3F2FD);
         fg = AppColors.statusInfo;
+        bg = AppColors.statusBg(fg);
         text = AppStrings.stLeave;
       case 'active':
-        bg = const Color(0xFFE8F5E9);
         fg = AppColors.statusSuccess;
+        bg = AppColors.statusBg(fg);
         text = AppStrings.stActive;
       default:
         bg = AppColors.inputFill;
@@ -425,5 +427,39 @@ class InsideBadge extends StatelessWidget {
                 color: AppColors.statusSuccess)),
       ]),
     );
+  }
+}
+
+/// İçeriğine göre yükseklik alan ızgara. GridView.count'un sabit en-boy
+/// oranı büyük yazı ölçeğinde taşmaya, küçük yazıda boşluğa yol açıyordu;
+/// burada her satır en uzun hücresi kadar yüksek olur.
+class FitGrid extends StatelessWidget {
+  final int columns;
+  final double spacing;
+  final List<Widget> children;
+  const FitGrid(
+      {super.key,
+      required this.columns,
+      this.spacing = 8,
+      required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < children.length; i += columns) {
+      final cells = <Widget>[];
+      for (var c = 0; c < columns; c++) {
+        if (c > 0) cells.add(SizedBox(width: spacing));
+        final idx = i + c;
+        cells.add(Expanded(
+            child: idx < children.length ? children[idx] : const SizedBox()));
+      }
+      if (rows.isNotEmpty) rows.add(SizedBox(height: spacing));
+      rows.add(IntrinsicHeight(
+          child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: cells)));
+    }
+    return Column(mainAxisSize: MainAxisSize.min, children: rows);
   }
 }

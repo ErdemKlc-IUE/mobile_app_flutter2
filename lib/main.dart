@@ -18,8 +18,7 @@ import 'services/api_cache.dart';
 import 'services/app_settings.dart';
 import 'services/home_widget_service.dart';
 import 'services/shortcut_service.dart';
-import 'widgets/app_lock.dart';
-import 'widgets/offline_banner.dart';
+import 'widgets/app_shell.dart';
 import 'services/background_service.dart';
 import 'services/check_in_flow.dart';
 import 'services/check_in_guard.dart';
@@ -51,11 +50,6 @@ void main() async {
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await initializeDateFormatting('tr_TR', null);
   await initializeDateFormatting('en_US', null);
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: AppColors.primaryDark,
-    systemNavigationBarColor: AppColors.white,
-    systemNavigationBarIconBrightness: Brightness.dark,
-  ));
 
   try {
     appVersion = (await PackageInfo.fromPlatform()).version;
@@ -210,6 +204,7 @@ class OnlinePDKSAppState extends State<OnlinePDKSApp>
     final changed = dark != AppColors.isDark || en != AppStrings.isEnglish;
     AppColors.isDark = dark;
     AppStrings.isEnglish = en;
+    applySystemBars();
     if (!rebuild || !changed || !mounted) return;
     setState(() {});
     // Renk ve metinler getter olduğu için tüm alt ağacı yeniden çiz
@@ -222,66 +217,6 @@ class OnlinePDKSAppState extends State<OnlinePDKSApp>
       if (mounted) (context as Element).visitChildren(visit);
     });
     ShortcutService.refresh();
-  }
-
-  ThemeData _theme() {
-    final dark = AppColors.isDark;
-    return ThemeData(
-      brightness: dark ? Brightness.dark : Brightness.light,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: AppColors.primary,
-        brightness: dark ? Brightness.dark : Brightness.light,
-        primary: AppColors.primary,
-        secondary: AppColors.accent,
-        surface: AppColors.cardBackground,
-        onPrimary: AppColors.textOnPrimary,
-        onSurface: AppColors.textPrimary,
-      ),
-      scaffoldBackgroundColor: AppColors.background,
-      useMaterial3: true,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.white,
-        elevation: 0,
-        centerTitle: false,
-        titleTextStyle: TextStyle(
-            color: AppColors.white, fontSize: 18, fontWeight: FontWeight.bold),
-      ),
-      cardTheme: CardThemeData(
-        color: AppColors.cardBackground,
-        elevation: 2,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppDimens.cardRadius)),
-      ),
-      dialogTheme: DialogThemeData(backgroundColor: AppColors.cardBackground),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: AppColors.white,
-          minimumSize: const Size(double.infinity, AppDimens.buttonHeight),
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppDimens.buttonRadius)),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          elevation: 0,
-        ),
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: AppColors.inputFill,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppDimens.buttonRadius),
-          borderSide: BorderSide(color: AppColors.divider),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppDimens.buttonRadius),
-          borderSide: BorderSide(color: AppColors.divider),
-        ),
-        hintStyle: TextStyle(color: AppColors.textHint),
-        contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppDimens.spacingMd, vertical: 14),
-      ),
-      dividerColor: AppColors.divider,
-    );
   }
 
   @override
@@ -315,7 +250,7 @@ class OnlinePDKSAppState extends State<OnlinePDKSApp>
           );
     }
 
-    final theme = _theme();
+    final theme = AppTheme.build();
     return MaterialApp(
       title: 'OnlinePDKS',
       navigatorKey: navigatorKey,
@@ -330,15 +265,7 @@ class OnlinePDKSAppState extends State<OnlinePDKSApp>
       ],
       // Saat seçici her zaman 24 saat formatında; biyometrik kilit ve
       // çevrimdışı bandı tüm ekranların üzerinde
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-        child: AppLock(
-          child: Column(children: [
-            Expanded(child: child ?? const SizedBox.shrink()),
-            const OfflineBanner(),
-          ]),
-        ),
-      ),
+      builder: buildAppShell,
       theme: theme,
       darkTheme: theme,
       themeMode: AppColors.isDark ? ThemeMode.dark : ThemeMode.light,

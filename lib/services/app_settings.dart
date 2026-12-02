@@ -59,15 +59,15 @@ class AppSettings {
   bool get biometricLock => prefs.getBool(_kBiometric) ?? false;
   set biometricLock(bool v) => prefs.setBool(_kBiometric, v);
 
-  /// Tema: system / light / dark
+  /// Tema: system / light / dark. Seçim yapılmamışsa açık tema.
   ThemeMode get themeMode {
     switch (prefs.getString(_kTheme)) {
-      case 'light':
-        return ThemeMode.light;
       case 'dark':
         return ThemeMode.dark;
-      default:
+      case 'system':
         return ThemeMode.system;
+      default:
+        return ThemeMode.light;
     }
   }
 

@@ -53,8 +53,8 @@ class PdksBarChart extends StatelessWidget {
               getTooltipColor: (_) => AppColors.textPrimary,
               getTooltipItem: (group, gi, rod, ri) => BarTooltipItem(
                 '${rod.toY.toStringAsFixed(1)} $unit',
-                const TextStyle(
-                    color: Colors.white,
+                TextStyle(
+                    color: AppColors.cardBackground,
                     fontSize: 11,
                     fontWeight: FontWeight.bold),
               ),
