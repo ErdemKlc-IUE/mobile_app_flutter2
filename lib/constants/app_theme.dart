@@ -50,6 +50,9 @@ class AppColors {
       : Color.alphaBlend(
           status.withValues(alpha: 0.12), const Color(0xFFFFFFFF));
 
+  /// Test sunucusu şeridi (yalnız test derlemelerinde görünür)
+  static const Color testServer = Color(0xFFB71C1C);
+
   static const Color statusNeutral = Color(0xFF9E9E9E);
 
   // Divider

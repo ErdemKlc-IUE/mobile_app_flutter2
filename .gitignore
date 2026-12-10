@@ -50,7 +50,7 @@ android/key.properties
 *.keystore
 
 # API kontrol betiği çıktısı (kişisel veri içerebilir)
-tool/api_probe_result.json
+tool/api_probe_result*.json
 
 # Test ekran görüntüleri
 test/screenshots/

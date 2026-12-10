@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../constants/api_config.dart';
 import '../constants/app_theme.dart';
 import 'app_lock.dart';
 import 'offline_banner.dart';
@@ -27,6 +28,7 @@ Widget buildAppShell(BuildContext context, Widget? child) {
           child: Column(children: [
             Expanded(child: child ?? const SizedBox.shrink()),
             const OfflineBanner(),
+            if (ApiConfig.isTestServer) const _TestServerBanner(),
           ]),
         ),
       ),
@@ -46,4 +48,26 @@ void applySystemBars() {
     systemNavigationBarIconBrightness:
         dark ? Brightness.light : Brightness.dark,
   ));
+}
+
+/// Test sunucusuna bağlı derlemelerde her ekranın altında görünen şerit;
+/// test ve canlı uygulamanın karıştırılmasını önler.
+class _TestServerBanner extends StatelessWidget {
+  const _TestServerBanner();
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: AppColors.testServer,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          child: Text(
+            'TEST SUNUCUSU · ${ApiConfig.host}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+                color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+          ),
+        ),
+      );
 }

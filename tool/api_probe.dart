@@ -1,6 +1,11 @@
 // OnlinePDKS API yanıt kontrolü (yalnızca okuma).
 //
 // Çalıştırma (proje kökünde):  dart run tool/api_probe.dart
+// Test sunucusu için:           dart run tool/api_probe.dart --base=https://test.ornek.com/mobile/api/
+//                               (ya da API_BASE_URL ortam değişkeni)
+//
+// Canlı sunucu dışındaki bir adreste, v1.6–v1.8 için planlanan yeni uç noktalar da
+// (app-config, screen-policy, messages, overtime-polls ...) yalnızca GET ile denenir.
 //
 // - Şirket kodu ve kart numarası terminalde sorulur, kart numarası ekranda görünmez,
 //   hiçbir yere kaydedilmez.
@@ -16,10 +21,12 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 
-const baseUrl = 'https://onlinepdks.com.tr/mobile/api/';
+const productionBaseUrl = 'https://onlinepdks.com.tr/mobile/api/';
 const probeDeviceId = 'API_PROBE_PC';
 
-final dio = Dio(BaseOptions(
+late final String baseUrl;
+
+final Dio dio = Dio(BaseOptions(
   baseUrl: baseUrl,
   connectTimeout: const Duration(seconds: 30),
   receiveTimeout: const Duration(seconds: 30),
@@ -47,6 +54,9 @@ String ask(String prompt, {bool hidden = false}) {
 const _maskKeys = {
   'personnel_name',
   'name',
+  'title',
+  'body',
+  'message',
   'reason',
   'note',
   'token',
@@ -145,8 +155,50 @@ String ymd(DateTime d) =>
 String dmy(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
 
-Future<void> main() async {
-  stdout.writeln('OnlinePDKS API kontrolü — yalnızca okuma isteği atılır.\n');
+String _resolveBaseUrl(List<String> args) {
+  var url = Platform.environment['API_BASE_URL'] ?? '';
+  for (final a in args) {
+    if (a.startsWith('--base=')) url = a.substring(7);
+  }
+  url = url.trim();
+  if (url.isEmpty) url = productionBaseUrl;
+  return url.endsWith('/') ? url : '$url/';
+}
+
+bool get isTestServer => baseUrl != productionBaseUrl;
+
+/// v1.6–v1.8 planındaki yeni uç noktalar (yalnız GET). Sunucu farklı yol
+/// kullandıysa 404 döner; sonuçlar uygulamayı gerçek API'ye uyarlamak için.
+Future<void> probeNewPersonelApis(String token, int pid) async {
+  stdout.writeln('  Yeni uç noktalar (personel)…');
+  for (final e in {
+    'V2_personel_app_config': 'personel/app-config',
+    'V2_personel_mesajlar': 'personel/messages',
+    'V2_personel_anketler': 'personel/overtime-polls',
+  }.entries) {
+    await call(e.key, 'GET', e.value,
+        query: {'personnel_id': pid}, token: token);
+  }
+}
+
+Future<void> probeNewPatronApis(String token) async {
+  stdout.writeln('  Yeni uç noktalar (patron)…');
+  for (final e in {
+    'V2_patron_app_config': 'patron/app-config',
+    'V2_patron_ekran_yetkileri': 'patron/screen-policy',
+    'V2_patron_mesaj_sablonlari': 'patron/message-templates',
+    'V2_patron_mesajlar': 'patron/messages',
+    'V2_patron_anketler': 'patron/overtime-polls',
+  }.entries) {
+    await call(e.key, 'GET', e.value, token: token);
+  }
+}
+
+Future<void> main(List<String> args) async {
+  baseUrl = _resolveBaseUrl(args);
+  result['sunucu'] = baseUrl;
+  stdout.writeln('OnlinePDKS API kontrolü — yalnızca okuma isteği atılır.');
+  stdout.writeln('Sunucu: $baseUrl${isTestServer ? '  (TEST)' : ''}\n');
 
   // ── Personel ──
   stdout.writeln('PERSONEL modülü');
@@ -167,6 +219,7 @@ Future<void> main() async {
         query: {'personnel_id': pId}, token: pToken);
     await call('personel_avans_gecmisi', 'GET', 'personel/advance-history',
         query: {'personnel_id': pId}, token: pToken);
+    if (isTestServer) await probeNewPersonelApis(pToken, pId);
   }
 
   // ── Patron ──
@@ -177,6 +230,7 @@ Future<void> main() async {
   if (bToken != null) {
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
     await call('patron_ozet', 'GET', 'patron/dashboard-summary', token: bToken);
+    if (isTestServer) await probeNewPatronApis(bToken);
     final list = await call(
         'patron_personel_listesi', 'GET', 'patron/personnel-list',
         token: bToken);
@@ -272,7 +326,9 @@ Future<void> main() async {
         query: {'status': 'approved'}, token: bToken);
   }
 
-  final out = File('tool/api_probe_result.json');
+  final out = File(isTestServer
+      ? 'tool/api_probe_result_test.json'
+      : 'tool/api_probe_result.json');
   await out.writeAsString(const JsonEncoder.withIndent('  ').convert(result));
   stdout.writeln('\nSonuç yazıldı: ${out.path}');
   stdout

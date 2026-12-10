@@ -1,5 +1,22 @@
 class ApiConfig {
-  static const String baseUrl = 'https://onlinepdks.com.tr/mobile/api/';
+  /// Canlı sunucu.
+  static const String productionBaseUrl =
+      'https://onlinepdks.com.tr/mobile/api/';
+
+  /// Derleme sırasında başka bir sunucuya bağlanmak için:
+  ///   flutter run --dart-define=API_BASE_URL=https://test.ornek.com/mobile/api/
+  /// Verilmezse canlı sunucu kullanılır. Mağazaya gidecek derlemede verilmemeli.
+  static const String _override = String.fromEnvironment('API_BASE_URL');
+
+  static final String baseUrl = _normalize(
+      _override.trim().isEmpty ? productionBaseUrl : _override.trim());
+
+  /// Uygulama canlı sunucu dışında bir sunucuya bağlı mı?
+  static bool get isTestServer => baseUrl != productionBaseUrl;
+
+  static String get host => Uri.tryParse(baseUrl)?.host ?? baseUrl;
+
+  static String _normalize(String url) => url.endsWith('/') ? url : '$url/';
 
   /// Tarih parametresi gönderilen uç noktalarda kullanılan biçim
   /// (ör. patron/late-early-report?date=...). Sunucu farklı bir biçim

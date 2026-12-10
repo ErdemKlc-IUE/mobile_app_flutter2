@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'constants/app_theme.dart';
+import 'constants/api_config.dart';
 import 'constants/app_strings.dart';
 import 'services/session_manager.dart';
 import 'services/api_service.dart';
@@ -57,8 +58,10 @@ void main() async {
 
   sessionManager = SessionManager();
   await sessionManager.init();
+  final prefs = await SharedPreferences.getInstance();
+  await _resetIfServerChanged(prefs);
   apiService = ApiService(sessionManager);
-  checkInGuard = CheckInGuard(await SharedPreferences.getInstance());
+  checkInGuard = CheckInGuard(prefs);
   appSettings = await AppSettings.load();
 
   // Yerel bildirimler ve arka plan kontrolü
@@ -108,6 +111,18 @@ void main() async {
 }
 
 /// Oturum açıldığında / uygulama oturum açıkken başladığında
+/// Uygulama farklı bir API sunucusuyla derlendiyse (canlı ↔ test) eski
+/// sunucunun oturumu ve önbelleği yeni sunucuda geçersizdir: temizlenir.
+Future<void> _resetIfServerChanged(SharedPreferences prefs) async {
+  const key = 'api_base_url';
+  final previous = prefs.getString(key);
+  if (previous != null && previous != ApiConfig.baseUrl) {
+    if (sessionManager.isLoggedIn) await sessionManager.logoutPersonel();
+    await ApiCache.clear();
+  }
+  await prefs.setString(key, ApiConfig.baseUrl);
+}
+
 Future<void> onSessionStarted() async {
   await BackgroundService.register();
   ShortcutService.refresh();
