@@ -29,6 +29,7 @@ import 'package:online_pdks/models/personnel_info.dart';
 import 'package:online_pdks/services/api_service.dart';
 import 'package:online_pdks/services/app_settings.dart';
 import 'package:online_pdks/services/check_in_guard.dart';
+import 'package:online_pdks/services/device_capabilities.dart';
 import 'package:online_pdks/services/session_manager.dart';
 import 'package:online_pdks/widgets/app_shell.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -232,7 +233,16 @@ class FakeApiService extends ApiService {
         'check_out': daysAgo == 0 ? null : '18:1$daysAgo',
         'work_hours': '9.5',
         'overtime_hours': daysAgo.isEven ? '1.5' : '0',
-        'status': daysAgo == 3 ? 'late' : 'normal',
+        // Sunucunun gerçek durum metinleri (LogKayit.Durum)
+        'status': const [
+          'Çıkış Eksik',
+          'OK',
+          'Eksik Çalışma',
+          'DEVAMSIZLIK',
+          'YILLIK IZIN',
+          'HAFTA TATILI',
+          'Manuel Fazla Mesai'
+        ][daysAgo % 7],
       });
 
   @override
@@ -287,7 +297,9 @@ Future<void> setUpFakeApp(
       durations: () => app.appConfig.value.guard,
       serverConfirms: () => app.appConfig.value.fromServer);
   app.appSettings = await AppSettings.load();
-  app.appVersion = '1.5.1';
+  app.appVersion = '1.6.0';
+  app.appBuild = 12;
+  DeviceCapabilities.current = const DeviceCapabilities();
   AppStrings.isEnglish = false;
   _mockPlatformChannels();
 }

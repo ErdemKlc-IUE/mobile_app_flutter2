@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
+import '../../services/location_service.dart';
 import 'package:latlong2/latlong.dart';
 import '../../main.dart';
 import '../../constants/app_theme.dart';
@@ -82,8 +83,7 @@ class _LocationCheckInScreenState extends State<LocationCheckInScreen>
     }
 
     _posSub = Geolocator.getPositionStream(
-            locationSettings: const LocationSettings(
-                accuracy: LocationAccuracy.high, distanceFilter: 10))
+            locationSettings: LocationService.streamSettings())
         .listen((pos) {
       if (pos.isMocked) {
         setState(() {
@@ -110,14 +110,28 @@ class _LocationCheckInScreenState extends State<LocationCheckInScreen>
       }
     });
 
-    // 30 saniye içinde konum alınamazsa stream'i kapat
-    _locTimeout = Timer(const Duration(seconds: 30), () {
-      if (!_locationReady) {
+    // Süre içinde canlı konum gelmezse son bilinen (en fazla 2 dk'lık) konuma
+    // bakılır; o da yoksa akış kapatılır.
+    _locTimeout = Timer(LocationService.fixTimeout, () async {
+      if (_locationReady) return;
+      final last = await LocationService.lastKnownFresh();
+      if (!mounted || _locationReady) return;
+      if (last == null) {
         _posSub?.cancel();
-        if (mounted) {
-          setState(() => _status = AppStrings.locationFailedRetry);
-        }
+        setState(() => _status = AppStrings.locationFailedRetry);
+        return;
       }
+      setState(() {
+        _lat = last.latitude;
+        _lng = last.longitude;
+        _acc = last.accuracy;
+        _locationReady = true;
+        _btnEnabled = true;
+        _status =
+            AppStrings.locationLastKnown(last.accuracy.toStringAsFixed(0));
+        _locationInfo =
+            '${_lat.toStringAsFixed(6)}, ${_lng.toStringAsFixed(6)} (±${last.accuracy.toStringAsFixed(0)}m)';
+      });
     });
   }
 

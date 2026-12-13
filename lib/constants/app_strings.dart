@@ -825,4 +825,100 @@ class AppStrings {
       _t('$label → varsayılana dön ($value)', '$label → reset ($value)');
 
   static String get btnEdit => _t('Düzenle', 'Edit');
+
+  static String get exportTitle => _t('Dışa aktar', 'Export');
+  static String get exportExcel => _t('Excel olarak paylaş', 'Share as Excel');
+
+  // ── v1.6: güncelleme kartı ──
+  static String get updateAvailableTitle =>
+      _t('Yeni sürüm hazır', 'A new version is available');
+  static String get updateAvailableBody => _t(
+      'Uygulamanın daha yeni bir sürümü yayınlandı. Mevcut sürümü kullanmaya devam edebilirsiniz.',
+      'A newer version of the app has been released. You can keep using the current version.');
+  static String get updateNow => _t('Güncelle', 'Update');
+  static String get updateOpenFailed => _t(
+      'Güncelleme sayfası açılamadı.', 'The update page could not be opened.');
+
+  // ── v1.6: devam durumları (sunucu metinleri) ──
+  static String get stMissingOut => _t('Çıkış Eksik', 'Missing Check-out');
+  static String get stMissingIn => _t('Giriş Eksik', 'Missing Check-in');
+  static String get stShortWork => _t('Eksik Çalışma', 'Short Hours');
+  static String get stWeekOff => _t('Hafta Tatili', 'Day Off');
+  static String get stHoliday => _t('Resmi Tatil', 'Public Holiday');
+  static String get stAnnualLeave => _t('Yıllık İzin', 'Annual Leave');
+  static String get stPaidLeave => _t('Ücretli İzin', 'Paid Leave');
+  static String get stUnpaidLeave => _t('Ücretsiz İzin', 'Unpaid Leave');
+  static String get stManualIn => _t('Manuel Giriş', 'Manual Check-in');
+  static String get stManualOut => _t('Manuel Çıkış', 'Manual Check-out');
+  static String get stManualOvertime =>
+      _t('Manuel Fazla Mesai', 'Manual Overtime');
+
+  // ── v1.6: konum ──
+  static String locationLastKnown(String acc) => _t(
+      'Son bilinen konum kullanılıyor (±$acc m)',
+      'Using last known location (±$acc m)');
+
+  // ── v1.6: cihaz uyumluluğu ve bildirim yardımı ──
+  static String get settingsDevice => _t('CİHAZ', 'DEVICE');
+  static String get titleBatteryHelp =>
+      _t('Bildirimler gecikiyor mu?', 'Are notifications delayed?');
+  static String get titleDiagnostics =>
+      _t('Cihaz uyumluluğu', 'Device compatibility');
+  static String get batteryHelpIntro => _t(
+      'Uygulama yeni talep, onay ve duyuruları arka planda yaklaşık 15 dakikada bir kontrol eder. Bazı telefonlar pil tasarrufu için bu kontrolü durdurur; bildirimler o zaman yalnızca uygulamayı açtığınızda gelir.',
+      'The app checks for new requests, approvals and announcements in the background about every 15 minutes. Some phones stop this check to save battery; notifications then arrive only when you open the app.');
+  static String get batteryStep1 => _t(
+      'Pil optimizasyonu ayarlarını açın ve OnlinePDKS için "Kısıtlama yok" / "Optimize etme" seçin.',
+      'Open battery optimisation settings and choose "Unrestricted" / "Don\'t optimise" for OnlinePDKS.');
+  static String get batteryStep2 => _t(
+      'Uygulama ayarlarında "Otomatik başlatma" ve "Arka planda çalışma" izinlerini açın (Xiaomi, Huawei, Oppo, Vivo, Realme telefonlarda bulunur).',
+      'In the app settings, allow "Autostart" and "Run in background" (found on Xiaomi, Huawei, Oppo, Vivo and Realme phones).');
+  static String get batteryStep3 => _t(
+      'Son uygulamalar ekranında OnlinePDKS\'yi kilitleyin ya da kaydırıp kapatmayın.',
+      'Lock OnlinePDKS in the recent apps screen, or avoid swiping it away.');
+  static String get batteryOpenSettings =>
+      _t('Pil ayarlarını aç', 'Open battery settings');
+  static String get batteryOpenAppSettings =>
+      _t('Uygulama ayarlarını aç', 'Open app settings');
+  static String get batterySettingsFailed => _t(
+      'Ayarlar açılamadı. Telefonunuzun Ayarlar > Uygulamalar bölümünden OnlinePDKS\'yi bulun.',
+      'Settings could not be opened. Find OnlinePDKS under Settings > Apps on your phone.');
+  static String get batteryIosNote => _t(
+      'iPhone\'da arka plan kontrolünün zamanını sistem belirler. Ayarlar > Genel > Arka Planda Uygulama Yenile açık olmalı; uygulamayı düzenli açmak bildirimlerin daha sık gelmesini sağlar.',
+      'On iPhone the system decides when background checks run. Settings > General > Background App Refresh must be on; opening the app regularly makes notifications arrive more often.');
+  static String get bgStaleTitle =>
+      _t('Bildirimler gecikiyor olabilir', 'Notifications may be delayed');
+  static String get bgStaleBody => _t(
+      'Arka plan kontrolü 24 saatten uzun süredir çalışmadı. Dokunarak çözüm adımlarını görün.',
+      'The background check has not run for more than 24 hours. Tap to see how to fix it.');
+  static String get diagGms =>
+      _t('Google Play Hizmetleri', 'Google Play Services');
+  static String get diagGmsYes => _t('Var', 'Available');
+  static String get diagGmsNo => _t('Yok', 'Not available');
+  static String get diagGmsNoNote => _t(
+      'Bu cihazda Google Play Hizmetleri yok. Giriş-çıkış, QR ve raporlar çalışır; konum, cihazın kendi GPS\'iyle alındığı için ilk konum biraz daha uzun sürebilir.',
+      'This device has no Google Play Services. Check-in, QR and reports work; location uses the device\'s own GPS, so the first fix may take a little longer.');
+  static String get diagInstaller => _t('Kurulum kaynağı', 'Installed from');
+  static String get diagInstallerPlay => _t('Google Play', 'Google Play');
+  static String get diagInstallerGallery =>
+      _t('Huawei AppGallery', 'Huawei AppGallery');
+  static String get diagInstallerStore => _t('App Store', 'App Store');
+  static String get diagInstallerManual =>
+      _t('Elle kurulum (APK)', 'Manual install (APK)');
+  static String get diagDevice => _t('Cihaz', 'Device');
+  static String get diagOs => _t('İşletim sistemi', 'Operating system');
+  static String get diagAppVersion => _t('Uygulama sürümü', 'App version');
+  static String get diagLastBackground =>
+      _t('Son arka plan kontrolü', 'Last background check');
+  static String get diagNever => _t('Henüz çalışmadı', 'Has not run yet');
+  static String get diagServerConfig =>
+      _t('Sunucu ayarları', 'Server settings');
+  static String get diagServerConfigYes => _t('Alındı', 'Received');
+  static String get diagServerConfigNo => _t(
+      'Sunucu desteklemiyor (varsayılanlar)',
+      'Not supported by server (defaults)');
+  static String get diagUnknown => _t('Bilinmiyor', 'Unknown');
+
+  static String get exportFailed =>
+      _t('Dosya oluşturulamadı.', 'The file could not be created.');
 }

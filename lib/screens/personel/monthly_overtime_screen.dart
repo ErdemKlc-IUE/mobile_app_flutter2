@@ -4,7 +4,8 @@ import '../../main.dart';
 import '../../constants/app_theme.dart';
 import '../../constants/app_strings.dart';
 import '../../models/monthly_overtime.dart';
-import '../../services/pdf_export.dart';
+import '../../services/report_export.dart';
+import '../../widgets/export_button.dart';
 import '../../widgets/charts.dart';
 import '../../widgets/common_widgets.dart';
 
@@ -63,21 +64,10 @@ class _MonthlyOvertimeScreenState extends State<MonthlyOvertimeScreen> {
     });
   }
 
-  Future<void> _export() async {
-    final d = _data;
-    if (d == null) return;
-    try {
-      await PdfExport.monthlySummary(
-          personName: widget.personName ?? sessionManager.personnelName,
-          monthLabel: _labels[_selIdx],
-          data: d);
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(AppStrings.pdfFailed)));
-      }
-    }
-  }
+  ReportTable _report() => Reports.monthlySummary(
+      personName: widget.personName ?? sessionManager.personnelName,
+      monthLabel: _labels[_selIdx],
+      data: _data!);
 
   Widget _trendCard() {
     if (_trendLoading) {
@@ -138,10 +128,7 @@ class _MonthlyOvertimeScreenState extends State<MonthlyOvertimeScreen> {
       appBar: PdksToolbar(
           title: widget.personName ?? AppStrings.titleMonthlyOvertime,
           actions: [
-            IconButton(
-                icon: const Icon(Icons.picture_as_pdf_outlined),
-                tooltip: AppStrings.exportPdf,
-                onPressed: _data == null ? null : _export),
+            ExportButton(report: _data == null ? null : _report),
           ]),
       body: SingleChildScrollView(
           padding: const EdgeInsets.all(AppDimens.spacingMd),

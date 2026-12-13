@@ -8,7 +8,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:online_pdks/models/personnel_info.dart';
+import 'package:online_pdks/screens/battery_help_screen.dart';
+import 'package:online_pdks/screens/diagnostics_screen.dart';
 import 'package:online_pdks/screens/login_screen.dart';
+import 'package:online_pdks/services/device_capabilities.dart';
 import 'package:online_pdks/screens/module_selection_screen.dart';
 import 'package:online_pdks/screens/notification_history_screen.dart';
 import 'package:online_pdks/screens/patron/approval_list_screen.dart';
@@ -52,6 +55,15 @@ final Map<String, Widget Function()> _patronScreens = {
   'patron-yetkiler': () => const ScreenPolicyScreen(),
   'patron-yetkiler-kisi': () => ScreenPolicyScreen(initialPerson: _person),
   'patron-ayarlar': () => const SettingsScreen(),
+  'pil-yardimi': () => const BatteryHelpScreen(androidOverride: true),
+  'pil-yardimi-ios': () => const BatteryHelpScreen(androidOverride: false),
+  'cihaz-uyumlulugu': () => const DiagnosticsScreen(
+      capabilities: DeviceCapabilities(
+          gms: false,
+          installer: InstallSource.manual,
+          manufacturer: 'HUAWEI',
+          model: 'ELS-NX9',
+          osVersion: 'Android 12 (API 31)')),
   'patron-bildirim-gecmisi': () => const NotificationHistoryScreen(),
 };
 
@@ -142,6 +154,31 @@ void main() {
         ScreenKey.locationCheckin: false,
         ScreenKey.attendanceReport: false,
       }));
+  // Sunucu yeni sürüm bildirdi: ana ekranlarda güncelleme kartı
+  const withUpdate = AppConfig(
+      fromServer: true,
+      exportExcel: false,
+      update: UpdateNotice(
+          latestBuild: 20,
+          message: 'Mesaj ve mesai anketi özellikleri eklendi.',
+          apkUrl: 'https://example.com/onlinepdks.apk'));
+  _group('guncelleme-patron', true,
+      {'patron-ana-guncelleme': () => const PatronDashboardScreen()},
+      config: withUpdate);
+  _group(
+      'guncelleme-personel',
+      false,
+      {
+        'personel-ana-guncelleme': () => const PersonelDashboardScreen(),
+        // Excel kapalı: yalnız PDF düğmesi
+        'personel-devam-yalniz-pdf': () => const AttendanceReportScreen(),
+      },
+      config: withUpdate);
+  // Dışa aktarma tamamen kapalı: düğme yok
+  _group('disa-aktarma-kapali', false,
+      {'personel-devam-aktarma-kapali': () => const AttendanceReportScreen()},
+      config: const AppConfig(
+          fromServer: true, exportPdf: false, exportExcel: false));
   // Sunucuda yeni uç noktalar yok: yeni kartlar görünmez
   _group('eski-sunucu', true,
       {'patron-ana-eski-sunucu': () => const PatronDashboardScreen()},

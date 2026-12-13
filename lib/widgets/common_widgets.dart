@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../constants/app_theme.dart';
+import '../constants/app_constants.dart';
 import '../constants/app_strings.dart';
 
 /// layout_toolbar.xml karşılığı
@@ -203,10 +204,21 @@ class StatusBadge extends StatelessWidget {
         bg = AppColors.statusBg(fg);
         text = AppStrings.stActive;
       default:
-        bg = AppColors.inputFill;
-        fg = AppColors.statusNeutral;
-        text = status;
+        // Devam kaydı durumları (sunucu metni): bilinenler çevrilip
+        // renklendirilir, tanınmayan metin gri rozetle olduğu gibi gösterilir.
+        text = AttendanceStatus.display(status);
+        fg = switch (AttendanceStatus.tone(status)) {
+          StatusTone.success => AppColors.statusSuccess,
+          StatusTone.warning => AppColors.statusWarning,
+          StatusTone.danger => AppColors.statusDanger,
+          StatusTone.info => AppColors.statusInfo,
+          StatusTone.neutral => AppColors.statusNeutral,
+        };
+        bg = fg == AppColors.statusNeutral
+            ? AppColors.inputFill
+            : AppColors.statusBg(fg);
     }
+    if (text == '-') return const SizedBox.shrink();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration:

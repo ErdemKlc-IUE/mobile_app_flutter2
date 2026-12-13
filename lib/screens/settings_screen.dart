@@ -10,6 +10,8 @@ import '../services/background_service.dart';
 import '../services/notification_service.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/app_lock.dart';
+import 'battery_help_screen.dart';
+import 'diagnostics_screen.dart';
 import 'notification_history_screen.dart';
 
 /// Uygulama ayarları: bildirimler, hatırlatıcılar ve sürüm bilgisi
@@ -267,6 +269,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _applyReminders();
                 },
               ),
+            ),
+          ]),
+        ),
+
+        // ═══ Cihaz ═══
+        _section(AppStrings.settingsDevice),
+        Material(
+          color: AppColors.cardBackground,
+          child: Column(children: [
+            ListTile(
+              leading: const Icon(Icons.battery_alert_outlined),
+              title: Text(AppStrings.titleBatteryHelp),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const BatteryHelpScreen())),
+            ),
+            ListTile(
+              leading: const Icon(Icons.phonelink_setup_outlined),
+              title: Text(AppStrings.titleDiagnostics),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const DiagnosticsScreen())),
             ),
           ]),
         ),

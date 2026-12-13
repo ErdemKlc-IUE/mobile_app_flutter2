@@ -19,6 +19,8 @@ import 'late_early_list_screen.dart';
 import 'leave_calendar_screen.dart';
 import 'screen_policy_screen.dart';
 import '../../models/app_config.dart';
+import '../../widgets/update_banner.dart';
+import '../../widgets/background_health_card.dart';
 import 'pending_requests_screen.dart';
 
 /// activity_patron_dashboard.xml birebir karşılığı
@@ -217,6 +219,8 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
               padding:
                   const EdgeInsets.symmetric(horizontal: AppDimens.spacingMd),
               children: [
+                const UpdateBanner(),
+                const BackgroundHealthCard(),
                 if (_error != null)
                   InlineError(
                       message: _error!,

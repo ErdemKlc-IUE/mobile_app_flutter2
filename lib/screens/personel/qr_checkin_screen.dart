@@ -16,6 +16,7 @@ import '../../constants/app_strings.dart';
 import '../../constants/app_constants.dart';
 import '../../models/check_in_out_request.dart';
 import '../../services/check_in_flow.dart';
+import '../../services/location_service.dart';
 
 /// activity_qr_checkin.xml birebir karşılığı
 class QrCheckInScreen extends StatefulWidget {
@@ -236,8 +237,7 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
     _locTimeout?.cancel();
 
     _posSub = Geolocator.getPositionStream(
-            locationSettings: const LocationSettings(
-                accuracy: LocationAccuracy.high, distanceFilter: 10))
+            locationSettings: LocationService.streamSettings())
         .listen((pos) {
       if (pos.isMocked) {
         setState(() {
@@ -262,16 +262,29 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
       }
     });
 
-    _locTimeout = Timer(const Duration(seconds: 30), () {
-      if (!_locReady) {
+    // Süre içinde canlı konum gelmezse son bilinen (en fazla 2 dk'lık) konuma
+    // bakılır; o da yoksa akış kapatılır.
+    _locTimeout = Timer(LocationService.fixTimeout, () async {
+      if (_locReady) return;
+      final last = await LocationService.lastKnownFresh();
+      if (!mounted || _locReady) return;
+      if (last == null) {
         _posSub?.cancel();
-        if (mounted) {
-          setState(() {
-            _scanLocInfo = AppStrings.locationFailed;
-            _genLocInfo = AppStrings.locationFailed;
-          });
-        }
+        setState(() {
+          _scanLocInfo = AppStrings.locationFailed;
+          _genLocInfo = AppStrings.locationFailed;
+        });
+        return;
       }
+      setState(() {
+        _lat = last.latitude;
+        _lng = last.longitude;
+        _locReady = true;
+        final info =
+            AppStrings.locationLastKnown(last.accuracy.toStringAsFixed(0));
+        _scanLocInfo = info;
+        _genLocInfo = info;
+      });
     });
   }
 

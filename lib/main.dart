@@ -25,6 +25,7 @@ import 'services/background_service.dart';
 import 'services/check_in_flow.dart';
 import 'services/check_in_guard.dart';
 import 'services/crash_reporter.dart';
+import 'services/device_capabilities.dart';
 import 'services/notification_service.dart';
 import 'services/screen_access.dart';
 import 'models/app_config.dart';
@@ -45,6 +46,9 @@ late AppConfigService appConfig;
 /// pubspec.yaml'daki sürüm (ör. "1.1.0")
 String appVersion = '';
 
+/// Uygulamanın derleme numarası (pubspec'teki +N); okunamazsa 0
+int appBuild = 0;
+
 /// Uygulama genelinde navigator erişimi (401 yönlendirmesi için)
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -59,8 +63,11 @@ void main() async {
   await initializeDateFormatting('en_US', null);
 
   try {
-    appVersion = (await PackageInfo.fromPlatform()).version;
+    final info = await PackageInfo.fromPlatform();
+    appVersion = info.version;
+    appBuild = int.tryParse(info.buildNumber) ?? 0;
   } catch (_) {}
+  await DeviceCapabilities.init();
 
   sessionManager = SessionManager();
   await sessionManager.init();

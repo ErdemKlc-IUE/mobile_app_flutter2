@@ -71,4 +71,23 @@
 
     </application>
 
+    <!-- Android 11+ paket görünürlüğü -->
+    <queries>
+        <!-- Google Play Hizmetleri var mı kontrolü (cihaz uyumluluğu) -->
+        <package android:name="com.google.android.gms" />
+        <!-- Güncelleme bağlantıları: tarayıcı, Play Store, Huawei AppGallery -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="market" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="appmarket" />
+        </intent>
+    </queries>
+
 </manifest>

@@ -7,7 +7,8 @@ import '../../constants/app_constants.dart';
 import '../../models/personnel_info.dart';
 import '../../models/dashboard_summary.dart';
 import '../../models/department.dart';
-import '../../services/pdf_export.dart';
+import '../../services/report_export.dart';
+import '../../widgets/export_button.dart';
 import '../../utils/date_utils.dart';
 import '../../widgets/device_reset.dart';
 import 'personnel_profile_screen.dart';
@@ -216,23 +217,11 @@ class _PersonnelDetailScreenState extends State<PersonnelDetailScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: PdksToolbar(title: AppStrings.titlePersonnelDetail, actions: [
-        IconButton(
-          icon: const Icon(Icons.picture_as_pdf_outlined),
-          tooltip: AppStrings.exportPdf,
-          onPressed: _filtered.isEmpty
-              ? null
-              : () async {
-                  try {
-                    await PdfExport.personnelList(
-                        people: _filtered, filterLabel: _filterLabel);
-                  } catch (_) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(AppStrings.pdfFailed)));
-                    }
-                  }
-                },
-        ),
+        ExportButton(
+            report: _filtered.isEmpty
+                ? null
+                : () => Reports.personnelList(
+                    people: _filtered, filterLabel: _filterLabel)),
         PopupMenuButton<_PersonnelSort>(
           icon: const Icon(Icons.sort),
           tooltip: AppStrings.sortTitle,

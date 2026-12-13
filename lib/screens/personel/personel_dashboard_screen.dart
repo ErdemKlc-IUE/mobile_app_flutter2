@@ -8,6 +8,8 @@ import '../../services/update_service.dart';
 import '../../widgets/today_card.dart';
 import '../../widgets/notification_bell.dart';
 import '../../models/app_config.dart';
+import '../../widgets/update_banner.dart';
+import '../../widgets/background_health_card.dart';
 import '../../services/screen_access.dart';
 import '../settings_screen.dart';
 import 'location_checkin_screen.dart';
@@ -115,6 +117,8 @@ class _PersonelDashboardScreenState extends State<PersonelDashboardScreen> {
     final location = on(ScreenKey.locationCheckin);
     final qr = on(ScreenKey.qrCheckin);
     return [
+      const UpdateBanner(),
+      const BackgroundHealthCard(),
       // ═══ BUGÜN KARTI ═══ (günlük rapora dayanır)
       if (on(ScreenKey.attendanceReport)) ...[
         TodayCard(key: _todayKey),

@@ -1,18 +1,10 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:share_plus/share_plus.dart';
 
-import '../constants/app_constants.dart';
 import '../constants/app_strings.dart';
-import '../models/attendance_record.dart';
-import '../models/late_early_record.dart';
-import '../models/monthly_overtime.dart';
-import '../models/personnel_info.dart';
+import 'report_export.dart';
 
 /// Raporları PDF'e dönüştürüp paylaşım menüsünü açar.
 /// Türkçe karakterler için DejaVu Sans fontu gömülür.
@@ -63,20 +55,6 @@ class PdfExport {
     );
   }
 
-  static Future<void> _shareDoc(pw.Document doc, String fileBase) async {
-    final dir = await getTemporaryDirectory();
-    final stamp = DateFormat('yyyyMMdd_HHmm').format(DateTime.now());
-    final safe = fileBase
-        .replaceAll(RegExp(r'[^A-Za-z0-9ğüşöçıİĞÜŞÖÇ_-]+'), '_')
-        .replaceAll(RegExp(r'_+'), '_');
-    final f = File('${dir.path}/${safe}_$stamp.pdf');
-    await f.writeAsBytes(await doc.save());
-    await SharePlus.instance.share(ShareParams(
-      files: [XFile(f.path, mimeType: 'application/pdf')],
-      subject: fileBase.replaceAll('_', ' '),
-    ));
-  }
-
   static Future<pw.Document> _doc(
       String title, String? subtitle, List<pw.Widget> body) async {
     final theme = await _theme();
@@ -94,117 +72,20 @@ class PdfExport {
     return doc;
   }
 
-  /// Personelin günlük/haftalık giriş-çıkış raporu
-  static Future<void> attendance(
-      {required String personName,
-      required String period,
-      required List<AttendanceRecord> records}) async {
-    final doc =
-        await _doc(AppStrings.titleAttendanceReport, '$personName • $period', [
-      _table([
-        AppStrings.pdfDate,
-        AppStrings.pdfDay,
-        AppStrings.todayCheckIn,
-        AppStrings.todayCheckOut,
-        AppStrings.pdfWork,
-        AppStrings.pdfOvertime,
-        AppStrings.pdfStatus,
-      ], [
-        for (final r in records)
-          [
-            r.date ?? '',
-            r.dayName ?? '',
-            r.checkIn ?? '--:--',
-            r.checkOut ?? '--:--',
-            r.workHours ?? '-',
-            r.overtimeHours ?? '-',
-            r.statusDisplay,
-          ]
+  /// Raporu PDF olarak üretir ve paylaşır.
+  static Future<void> share(ReportTable t) async {
+    final doc = await _doc(t.title, t.subtitle, [
+      _table(t.headers, [
+        for (final r in t.rows) [for (final c in r) _cell(c)]
       ]),
     ]);
-    await _shareDoc(doc, '${AppStrings.titleAttendanceReport}_$personName');
+    await shareExportFile(
+        bytes: await doc.save(),
+        fileBase: t.fileBase,
+        extension: 'pdf',
+        mimeType: 'application/pdf');
   }
 
-  /// Aylık mesai özeti
-  static Future<void> monthlySummary(
-      {required String personName,
-      required String monthLabel,
-      required MonthlyOvertime data}) async {
-    final doc = await _doc(
-        AppStrings.titleMonthlyOvertime, '$personName • $monthLabel', [
-      _table([
-        AppStrings.pdfItem,
-        AppStrings.pdfValue
-      ], [
-        [AppStrings.statTotalHours, data.totalWorkHours.toStringAsFixed(1)],
-        [
-          AppStrings.statOvertimeHours,
-          data.totalOvertimeHours.toStringAsFixed(1)
-        ],
-        [AppStrings.statWorkDays, '${data.totalWorkDays}'],
-        [AppStrings.statAbsent, '${data.absentDays}'],
-        [AppStrings.statLate, '${data.lateCount}'],
-        [AppStrings.statEarly, '${data.earlyLeaveCount}'],
-      ]),
-    ]);
-    await _shareDoc(doc, '${AppStrings.titleMonthlyOvertime}_$personName');
-  }
-
-  /// Patron: personel listesi (o anki filtreyle)
-  static Future<void> personnelList(
-      {required List<PersonnelInfo> people, String? filterLabel}) async {
-    final doc = await _doc(
-        AppStrings.personnelListTitle,
-        filterLabel == null || filterLabel.isEmpty
-            ? '${people.length} ${AppStrings.insidePersonSuffix}'
-            : '$filterLabel • ${people.length} ${AppStrings.insidePersonSuffix}',
-        [
-          _table([
-            AppStrings.pdfName,
-            AppStrings.pdfDepartment,
-            AppStrings.todayCheckIn,
-            AppStrings.todayCheckOut,
-            AppStrings.pdfStatus,
-            AppStrings.insideBadge,
-          ], [
-            for (final p in people)
-              [
-                p.name,
-                p.department ?? '',
-                p.checkIn ?? '--:--',
-                p.checkOut ?? '--:--',
-                PersonnelStatus.display(p.status),
-                p.isInside ? '✓' : '',
-              ]
-          ]),
-        ]);
-    await _shareDoc(doc, AppStrings.personnelListTitle);
-  }
-
-  /// Patron: fazla/eksik mesai listesi
-  static Future<void> lateEarly(
-      {required String dayLabel,
-      required List<LateEarlyRecord> records}) async {
-    final doc = await _doc(AppStrings.titleLateEarly, dayLabel, [
-      _table([
-        AppStrings.pdfName,
-        AppStrings.pdfDepartment,
-        AppStrings.pdfType,
-        AppStrings.pdfPlanned,
-        AppStrings.pdfActual,
-        AppStrings.pdfDiffMin,
-      ], [
-        for (final r in records)
-          [
-            r.personnelName ?? '',
-            r.department ?? '',
-            r.typeDisplay,
-            r.scheduledTime ?? '',
-            r.actualTime ?? '',
-            '${r.differenceMinutes}',
-          ]
-      ]),
-    ]);
-    await _shareDoc(doc, AppStrings.titleLateEarly);
-  }
+  static String _cell(Object v) =>
+      v is double ? v.toStringAsFixed(1) : v.toString();
 }

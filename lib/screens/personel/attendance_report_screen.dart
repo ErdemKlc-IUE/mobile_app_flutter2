@@ -3,7 +3,8 @@ import '../../main.dart';
 import '../../constants/app_theme.dart';
 import '../../constants/app_strings.dart';
 import '../../models/attendance_record.dart';
-import '../../services/pdf_export.dart';
+import '../../services/report_export.dart';
+import '../../widgets/export_button.dart';
 import '../../utils/date_utils.dart';
 import '../../widgets/charts.dart';
 import '../../widgets/common_widgets.dart';
@@ -68,10 +69,7 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen>
             onPressed: () => Navigator.pop(context)),
         title: Text(widget.personName ?? AppStrings.titleAttendanceReport),
         actions: [
-          IconButton(
-              icon: const Icon(Icons.picture_as_pdf_outlined),
-              tooltip: AppStrings.exportPdf,
-              onPressed: _records.isEmpty ? null : _export),
+          ExportButton(report: _records.isEmpty ? null : _report),
         ],
         bottom: TabBar(
             controller: _tab,
@@ -145,19 +143,10 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen>
     );
   }
 
-  Future<void> _export() async {
-    try {
-      await PdfExport.attendance(
-          personName: widget.personName ?? sessionManager.personnelName,
-          period: _tab.index == 0 ? AppStrings.tabDaily : AppStrings.tabWeekly,
-          records: _records);
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(AppStrings.pdfFailed)));
-      }
-    }
-  }
+  ReportTable _report() => Reports.attendance(
+      personName: widget.personName ?? sessionManager.personnelName,
+      period: _tab.index == 0 ? AppStrings.tabDaily : AppStrings.tabWeekly,
+      records: _records);
 }
 
 /// item_attendance.xml karşılığı
