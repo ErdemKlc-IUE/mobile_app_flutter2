@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../constants/app_constants.dart';
+import '../models/app_config.dart';
 
 /// Giriş-çıkış öncesi mükerrer kayıt kontrolünün sonucu
 enum GuardDecision {
@@ -40,9 +40,11 @@ class GuardCheck {
 
 /// Kazara art arda okutmaları ve çift dokunmaları engelleyen istemci tarafı koruma.
 ///
-/// Sunucu tarafında tekrar kontrolü olmadığı için yalnızca kaza sonucu oluşan
-/// mükerrer kayıtlara karşıdır; cihaz saatini değiştirmek veya uygulama verisini
-/// silmek bu korumayı aşar.
+/// Süreler sunucudan gelir ([GuardDurations]); süre 0 ise o kural kapalıdır.
+/// Sunucu aynı kuralları kendi tarafında da uygular (409 DUPLICATE_CHECKIN);
+/// buradaki kontrol isteği hiç göndermeden hızlı yanıt vermek içindir.
+/// Sunucu onay penceresini yönetiyorsa ([serverConfirms]) "yakın zamanda
+/// kayıt yaptınız" onayı burada sorulmaz, sunucunun yanıtına göre sorulur.
 class CheckInGuard {
   static const _kLastAt = 'guard_last_at';
   static const _kLastAction = 'guard_last_action';
@@ -50,11 +52,21 @@ class CheckInGuard {
   static const _kLastQrAt = 'guard_last_qr_at';
   static const _kAmbiguousAt = 'guard_ambiguous_at';
 
+  /// Yanıtı alınamayan bir denemeden sonra tekrar gönderimde onay istenen süre
+  static const _ambiguousWindow = Duration(minutes: 10);
+
   final SharedPreferences _prefs;
   final DateTime Function() _now;
+  final GuardDurations Function() _durations;
+  final bool Function() _serverConfirms;
 
-  CheckInGuard(this._prefs, {DateTime Function()? now})
-      : _now = now ?? DateTime.now;
+  CheckInGuard(this._prefs,
+      {DateTime Function()? now,
+      GuardDurations Function()? durations,
+      bool Function()? serverConfirms})
+      : _now = now ?? DateTime.now,
+        _durations = durations ?? (() => GuardDurations.defaults),
+        _serverConfirms = serverConfirms ?? (() => false);
 
   String _k(String base, int personnelId) => '${base}_$personnelId';
 
@@ -72,6 +84,7 @@ class CheckInGuard {
 
   GuardCheck check(int personnelId, {String? qr}) {
     final now = _now();
+    final cfg = _durations();
     final lastAt = lastSuccessAt(personnelId);
     final action = lastAction(personnelId);
 
@@ -81,7 +94,7 @@ class CheckInGuard {
       final ambAt = DateTime.fromMillisecondsSinceEpoch(ambMs);
       final ambElapsed = now.difference(ambAt);
       if (!ambElapsed.isNegative &&
-          ambElapsed < CheckInGuardConfig.confirmWindow &&
+          ambElapsed < _ambiguousWindow &&
           (lastAt == null || ambAt.isAfter(lastAt))) {
         return GuardCheck(GuardDecision.confirm,
             lastAt: ambAt, lastAction: null, ambiguous: true);
@@ -94,9 +107,9 @@ class CheckInGuard {
     // Cihaz saati geri alındıysa (negatif fark) korumayı uygulama
     if (elapsed.isNegative) return const GuardCheck(GuardDecision.allow);
 
-    if (elapsed < CheckInGuardConfig.hardCooldown) {
+    if (elapsed < cfg.hardCooldown) {
       return GuardCheck(GuardDecision.blocked,
-          remaining: CheckInGuardConfig.hardCooldown - elapsed,
+          remaining: cfg.hardCooldown - elapsed,
           lastAt: lastAt,
           lastAction: action);
     }
@@ -107,17 +120,16 @@ class CheckInGuard {
       if (lastQr != null && lastQrMs != null && lastQr == hashQr(qr)) {
         final qrElapsed =
             now.difference(DateTime.fromMillisecondsSinceEpoch(lastQrMs));
-        if (!qrElapsed.isNegative &&
-            qrElapsed < CheckInGuardConfig.sameQrWindow) {
+        if (!qrElapsed.isNegative && qrElapsed < cfg.sameQrWindow) {
           return GuardCheck(GuardDecision.duplicateQr,
-              remaining: CheckInGuardConfig.sameQrWindow - qrElapsed,
+              remaining: cfg.sameQrWindow - qrElapsed,
               lastAt: lastAt,
               lastAction: action);
         }
       }
     }
 
-    if (elapsed < CheckInGuardConfig.confirmWindow) {
+    if (!_serverConfirms() && elapsed < cfg.confirmWindow) {
       return GuardCheck(GuardDecision.confirm,
           lastAt: lastAt, lastAction: action);
     }
@@ -139,6 +151,18 @@ class CheckInGuard {
       await _prefs.setInt(
           _k(_kLastQrAt, personnelId), _now().millisecondsSinceEpoch);
     }
+  }
+
+  /// Sunucunun bildirdiği son kayıt zamanı yerel kayıttan yeniyse onu benimser
+  /// (ör. kayıt başka bir oturumda ya da yanıtı alınamayan bir istekte oluştu).
+  Future<void> noteServerLast(int personnelId, DateTime at) async {
+    final local = lastSuccessAt(personnelId);
+    if (local != null && !at.isAfter(local.add(const Duration(seconds: 2)))) {
+      return;
+    }
+    await _prefs.setInt(_k(_kLastAt, personnelId), at.millisecondsSinceEpoch);
+    await _prefs.remove(_k(_kLastAction, personnelId));
+    await _prefs.remove(_k(_kAmbiguousAt, personnelId));
   }
 
   /// İstek gönderildi ama yanıt alınamadı (zaman aşımı / bağlantı koptu)

@@ -12,7 +12,11 @@ import 'package:online_pdks/constants/app_constants.dart';
 import 'package:online_pdks/constants/app_strings.dart';
 import 'package:online_pdks/constants/app_theme.dart';
 import 'package:online_pdks/main.dart' as app;
+import 'package:dio/dio.dart';
 import 'package:online_pdks/models/advance_request.dart';
+import 'package:online_pdks/models/app_config.dart';
+import 'package:online_pdks/models/screen_policy.dart';
+import 'package:online_pdks/services/app_config_service.dart';
 import 'package:online_pdks/models/api_response.dart';
 import 'package:online_pdks/models/approval_request.dart';
 import 'package:online_pdks/models/attendance_record.dart';
@@ -55,6 +59,51 @@ String _d(int daysAgo) =>
 
 class FakeApiService extends ApiService {
   FakeApiService(super.session);
+
+  /// null: sunucuda yeni uç noktalar yok (404)
+  AppConfig? config = const AppConfig(fromServer: true);
+
+  ScreenPolicy policy = const ScreenPolicy(
+    company: {'location_checkin': false},
+    departments: {
+      2: {'location_checkin': true, 'export_excel': false}
+    },
+    personnel: {
+      101: {'advance_request': false}
+    },
+  );
+
+  DioException _notFound(String path) => DioException(
+      requestOptions: RequestOptions(path: path),
+      response:
+          Response(requestOptions: RequestOptions(path: path), statusCode: 404),
+      type: DioExceptionType.badResponse);
+
+  @override
+  Future<AppConfig> getAppConfig() async =>
+      config ?? (throw _notFound('app-config'));
+
+  @override
+  Future<ScreenPolicy> getScreenPolicy() async =>
+      config == null ? throw _notFound('screen-policy') : policy;
+
+  @override
+  Future<EffectivePolicy> getEffectivePolicy(int personnelId) async {
+    if (config == null) throw _notFound('screen-policy/effective');
+    return EffectivePolicy({
+      for (final k in PolicyKeys.all)
+        k: policy.resolve(k, PolicyScope.personnel, personnelId,
+            departmentId: 2)
+    });
+  }
+
+  @override
+  Future<int> updateScreenPolicy(
+          {required PolicyScope scope,
+          required int scopeId,
+          Map<String, bool> values = const {},
+          List<String> resetKeys = const []}) async =>
+      3;
 
   static const _names = [
     'Işıl Şahin',
@@ -221,14 +270,22 @@ class FakeApiService extends ApiService {
 }
 
 /// Global servisleri sahte olanlarla kurar.
-Future<void> setUpFakeApp({required bool patron}) async {
+/// [config]: sunucudan gelecek ayarlar; null ise sunucuda özellik yok (404).
+Future<void> setUpFakeApp(
+    {required bool patron,
+    AppConfig? config = const AppConfig(fromServer: true)}) async {
   SharedPreferences.setMockInitialValues({});
   await initializeDateFormatting('tr_TR', null);
   await initializeDateFormatting('en_US', null);
   app.sessionManager = FakeSession(patron: patron);
-  app.apiService = FakeApiService(app.sessionManager);
+  final api = FakeApiService(app.sessionManager)..config = config;
+  app.apiService = api;
   final prefs = await SharedPreferences.getInstance();
-  app.checkInGuard = CheckInGuard(prefs);
+  app.appConfig = AppConfigService(prefs, app.sessionManager, api);
+  await app.appConfig.refresh(force: true);
+  app.checkInGuard = CheckInGuard(prefs,
+      durations: () => app.appConfig.value.guard,
+      serverConfirms: () => app.appConfig.value.fromServer);
   app.appSettings = await AppSettings.load();
   app.appVersion = '1.5.1';
   AppStrings.isEnglish = false;

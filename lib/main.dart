@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:io';
 
 import 'services/api_cache.dart';
+import 'services/app_config_service.dart';
 import 'services/app_settings.dart';
 import 'services/home_widget_service.dart';
 import 'services/shortcut_service.dart';
@@ -25,6 +26,8 @@ import 'services/check_in_flow.dart';
 import 'services/check_in_guard.dart';
 import 'services/crash_reporter.dart';
 import 'services/notification_service.dart';
+import 'services/screen_access.dart';
+import 'models/app_config.dart';
 import 'screens/patron/pending_requests_screen.dart';
 import 'screens/personel/advance_request_screen.dart';
 import 'screens/personel/leave_request_screen.dart';
@@ -35,6 +38,9 @@ late SessionManager sessionManager;
 late ApiService apiService;
 late CheckInGuard checkInGuard;
 late AppSettings appSettings;
+
+/// Sunucudan gelen uygulama ayarları (ekran yetkileri, süreler, dışa aktarma)
+late AppConfigService appConfig;
 
 /// pubspec.yaml'daki sürüm (ör. "1.1.0")
 String appVersion = '';
@@ -61,7 +67,12 @@ void main() async {
   final prefs = await SharedPreferences.getInstance();
   await _resetIfServerChanged(prefs);
   apiService = ApiService(sessionManager);
-  checkInGuard = CheckInGuard(prefs);
+  appConfig = AppConfigService(prefs, sessionManager, apiService);
+  appConfig.loadCached();
+  apiService.onScreenDisabled = () => appConfig.refresh(force: true);
+  checkInGuard = CheckInGuard(prefs,
+      durations: () => appConfig.value.guard,
+      serverConfirms: () => appConfig.value.fromServer);
   appSettings = await AppSettings.load();
 
   // Yerel bildirimler ve arka plan kontrolü
@@ -73,6 +84,8 @@ void main() async {
         settings: appSettings, personnelId: sessionManager.personnelId);
   };
   BackgroundService.widgetUpdater = HomeWidgetService.refresh;
+  // Ekran yetkileri değişince kısayollar yeniden kurulur
+  appConfig.current.addListener(ShortcutService.refresh);
   if (sessionManager.isLoggedIn) await onSessionStarted();
 
   // 401 oturum süresi dolduğunda login ekranına yönlendir
@@ -117,13 +130,24 @@ Future<void> _resetIfServerChanged(SharedPreferences prefs) async {
   const key = 'api_base_url';
   final previous = prefs.getString(key);
   if (previous != null && previous != ApiConfig.baseUrl) {
-    if (sessionManager.isLoggedIn) await sessionManager.logoutPersonel();
+    if (sessionManager.isPatronLoggedIn) {
+      await sessionManager.logoutPatron();
+    } else if (sessionManager.isLoggedIn) {
+      await sessionManager.logoutPersonel();
+    }
     await ApiCache.clear();
   }
   await prefs.setString(key, ApiConfig.baseUrl);
 }
 
-Future<void> onSessionStarted() async {
+/// [waitForConfig]: girişten hemen sonra sunucu ayarları (kapalı ekranlar)
+/// ana ekran açılmadan önce alınsın diye kısa süre beklenir.
+Future<void> onSessionStarted({bool waitForConfig = false}) async {
+  appConfig.loadCached();
+  final refresh = appConfig.refresh(force: true);
+  if (waitForConfig) {
+    await refresh.timeout(const Duration(seconds: 4), onTimeout: () {});
+  }
   await BackgroundService.register();
   ShortcutService.refresh();
   if (!sessionManager.isPatron) {
@@ -134,6 +158,7 @@ Future<void> onSessionStarted() async {
 
 /// Oturum kapandığında arka plan görevleri ve hatırlatıcılar iptal edilir
 Future<void> onSessionEnded() async {
+  await appConfig.clear();
   await BackgroundService.cancel();
   await NotificationService.cancelAllReminders();
   await ApiCache.clear();
@@ -152,18 +177,26 @@ Future<void> maybeAskNotificationPermission() async {
 void handleNotificationPayload(String? payload) {
   final nav = navigatorKey.currentState;
   if (nav == null || !sessionManager.isLoggedIn) return;
-  Widget? screen;
+  final patron = sessionManager.isPatron;
   switch (payload) {
     case NotifPayload.approvals:
-      if (sessionManager.isPatron) screen = const PendingRequestsScreen();
+      if (patron) {
+        nav.push(
+            MaterialPageRoute(builder: (_) => const PendingRequestsScreen()));
+      }
     case NotifPayload.leave:
-      if (!sessionManager.isPatron) screen = const LeaveRequestScreen();
+      if (!patron) {
+        ScreenAccess.open(nav.context, ScreenKey.leaveRequest,
+            (_) => const LeaveRequestScreen());
+      }
     case NotifPayload.advance:
-      if (!sessionManager.isPatron) screen = const AdvanceRequestScreen();
+      if (!patron) {
+        ScreenAccess.open(nav.context, ScreenKey.advanceRequest,
+            (_) => const AdvanceRequestScreen());
+      }
     default:
-      screen = null; // hatırlatıcı: ana ekran zaten açık
+      break; // hatırlatıcı: ana ekran zaten açık
   }
-  if (screen != null) nav.push(MaterialPageRoute(builder: (_) => screen!));
 }
 
 /// Uygulama kökü: tema, dil, biyometrik kilit ve çevrimdışı bandı burada yönetilir.
@@ -201,8 +234,9 @@ class OnlinePDKSAppState extends State<OnlinePDKSApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // iOS'ta arka plan görevi olmadığı için talepler açılışta kontrol edilir
-    if (state == AppLifecycleState.resumed && Platform.isIOS) {
-      BackgroundService.runOnce();
+    if (state == AppLifecycleState.resumed) {
+      appConfig.refresh();
+      if (Platform.isIOS) BackgroundService.runOnce();
     }
   }
 

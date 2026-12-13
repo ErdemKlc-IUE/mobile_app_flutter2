@@ -62,12 +62,15 @@ class HomeWidgetService {
       title: AppStrings.appName, value: '—', subtitle: AppStrings.widgetSignIn);
 
   /// Arka plan görevi için: oturuma göre veriyi çekip widget'ı günceller
-  static Future<void> refresh(SessionManager s, ApiService api) async {
+  /// [attendanceAllowed]: personelde günlük rapor ekranı kapalıysa sunucu
+  /// veriyi vermez; widget son gösterdiği değerle kalır.
+  static Future<void> refresh(SessionManager s, ApiService api,
+      {bool attendanceAllowed = true}) async {
     if (!Platform.isAndroid) return;
     if (!s.isLoggedIn) return showLoggedOut();
     if (s.isPatron) {
       await showPatron(await api.getDashboardSummary());
-    } else {
+    } else if (attendanceAllowed) {
       final list = await api.getDailyReport(s.personnelId);
       final today = PdksDate.today();
       await showPersonel(

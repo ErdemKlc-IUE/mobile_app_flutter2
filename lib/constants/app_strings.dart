@@ -722,4 +722,41 @@ class AppStrings {
   static String offlineBanner(String time) => _t(
       'Çevrimdışı — $time itibarıyla kayıtlı veriler gösteriliyor',
       'Offline — showing saved data from $time');
+
+  // ── v1.6 ──
+  static String get screenDisabledTitle =>
+      _t('Ekran kapalı', 'Screen unavailable');
+  static String get screenDisabledMessage => _t(
+      'Bu ekran yöneticiniz tarafından kapatıldı.',
+      'This screen has been turned off by your administrator.');
+  static String get checkinByDeviceInfo => _t(
+      'Giriş/çıkışınız turnike veya kart okuyucu ile yapılmaktadır.',
+      'Your check-in/out is recorded by the turnstile or card reader.');
+
+  /// Sunucu hata kodları için yerelleştirilmiş mesaj; bilinmiyorsa null
+  static String? apiCodeMessage(String code) {
+    switch (code) {
+      case 'SCREEN_DISABLED':
+      case 'FEATURE_DISABLED':
+        return screenDisabledMessage;
+      case 'INVALID_MOBILE_REQUEST':
+        return _t('İstek alanlarını kontrol edin.',
+            'Please check the request fields.');
+      case 'DUPLICATE_CHECKIN':
+        return _t('Yeni bir giriş/çıkış kaydı için bekleyin.',
+            'Please wait before a new check-in/out.');
+      case 'POLL_CLOSED':
+        return _t('Anket cevaplamaya kapandı.', 'The poll is closed.');
+      case 'NO_RECIPIENTS':
+        return _t('Gönderilebilecek aktif personel bulunamadı.',
+            'No active personnel to send to.');
+      case 'REMINDER_TOO_SOON':
+        return _t('Bir sonraki hatırlatma için beş dakika bekleyin.',
+            'Please wait five minutes before the next reminder.');
+      case 'PUSH_UNAVAILABLE':
+        return _t('Anlık bildirim servisi kullanılamıyor.',
+            'Push notification service is unavailable.');
+    }
+    return null;
+  }
 }

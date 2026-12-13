@@ -3,9 +3,11 @@ import 'package:quick_actions/quick_actions.dart';
 
 import '../constants/app_strings.dart';
 import '../main.dart';
+import '../models/app_config.dart';
 import '../screens/patron/pending_requests_screen.dart';
 import '../screens/personel/location_checkin_screen.dart';
 import '../screens/personel/qr_checkin_screen.dart';
+import 'screen_access.dart';
 
 /// Uygulama ikonuna uzun basınca çıkan kısayollar
 class ShortcutService {
@@ -38,16 +40,24 @@ class ShortcutService {
               icon: 'ic_shortcut_pending'),
         ]);
       } else {
-        await _qa.setShortcutItems([
-          ShortcutItem(
-              type: _qr,
-              localizedTitle: AppStrings.shortcutQr,
-              icon: 'ic_shortcut_qr'),
-          ShortcutItem(
-              type: _location,
-              localizedTitle: AppStrings.shortcutLocation,
-              icon: 'ic_shortcut_location'),
-        ]);
+        // Yöneticinin kapattığı ekranların kısayolu gösterilmez
+        final items = [
+          if (ScreenAccess.allowed(ScreenKey.qrCheckin))
+            ShortcutItem(
+                type: _qr,
+                localizedTitle: AppStrings.shortcutQr,
+                icon: 'ic_shortcut_qr'),
+          if (ScreenAccess.allowed(ScreenKey.locationCheckin))
+            ShortcutItem(
+                type: _location,
+                localizedTitle: AppStrings.shortcutLocation,
+                icon: 'ic_shortcut_location'),
+        ];
+        if (items.isEmpty) {
+          await _qa.clearShortcutItems();
+        } else {
+          await _qa.setShortcutItems(items);
+        }
       }
     } catch (_) {}
   }
@@ -65,14 +75,15 @@ class ShortcutService {
     }
     _pendingType = null;
     if (!sessionManager.isLoggedIn) return;
-    Widget? screen;
     if (type == _pending && sessionManager.isPatron) {
-      screen = const PendingRequestsScreen();
+      nav.push(
+          MaterialPageRoute(builder: (_) => const PendingRequestsScreen()));
     } else if (type == _qr && !sessionManager.isPatron) {
-      screen = const QrCheckInScreen();
+      ScreenAccess.open(
+          nav.context, ScreenKey.qrCheckin, (_) => const QrCheckInScreen());
     } else if (type == _location && !sessionManager.isPatron) {
-      screen = const LocationCheckInScreen();
+      ScreenAccess.open(nav.context, ScreenKey.locationCheckin,
+          (_) => const LocationCheckInScreen());
     }
-    if (screen != null) nav.push(MaterialPageRoute(builder: (_) => screen!));
   }
 }

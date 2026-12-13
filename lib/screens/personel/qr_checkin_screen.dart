@@ -349,13 +349,14 @@ class _QrCheckInScreenState extends State<QrCheckInScreen>
     }
     final outcome = await CheckInFlow.run(context,
         qr: qr,
-        send: (devId) => apiService.qrCheckInOut(CheckInOutRequest(
+        send: (devId, confirmed) => apiService.qrCheckInOut(CheckInOutRequest(
             personnelId: sessionManager.personnelId,
             latitude: _lat,
             longitude: _lng,
             qrCode: qr,
             type: CheckInType.qrScan,
-            deviceId: devId)));
+            deviceId: devId,
+            confirmedLastAt: confirmed)));
     if (!mounted) return;
     if (outcome == CheckInOutcome.success) {
       // Pop-up "Tamam" ile kapandı → ana ekrana dön; kamera kapalı kalır

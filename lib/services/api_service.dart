@@ -18,12 +18,15 @@ import '../models/leave_request.dart';
 import '../models/leave_submit_request.dart';
 import '../models/advance_request.dart';
 import '../models/advance_submit_request.dart';
+import '../models/app_config.dart';
 import '../models/approval_request.dart';
 import '../models/check_in_out_request.dart';
 import '../models/check_in_out_response.dart';
 import '../models/late_early_record.dart';
 import '../models/monthly_overtime.dart';
 import '../models/reset_device_request.dart';
+import '../models/screen_policy.dart';
+import 'api_errors.dart';
 import 'api_cache.dart';
 import 'session_manager.dart';
 
@@ -58,6 +61,10 @@ class ApiService {
 
   /// 401 oturum süresi dolduğunda çağrılacak callback
   VoidCallback? onSessionExpired;
+
+  /// Sunucu bir ekranın yönetici tarafından kapatıldığını bildirdiğinde
+  /// (403 SCREEN_DISABLED) çağrılır; ayarların yenilenmesi için.
+  VoidCallback? onScreenDisabled;
 
   ApiService(this._session) {
     _dio = Dio(BaseOptions(
@@ -100,6 +107,7 @@ class ApiService {
         if (error.response?.statusCode == 401) {
           onSessionExpired?.call();
         }
+        if (isScreenDisabled(error)) onScreenDisabled?.call();
         // Dio hatasını kullanıcı dostu mesaja çevir
         final friendlyError = DioException(
           requestOptions: error.requestOptions,
@@ -124,6 +132,15 @@ class ApiService {
       case DioExceptionType.connectionError:
         return AppStrings.errorConnectionLong;
       case DioExceptionType.badResponse:
+        // Yeni uç noktalar { code, message } gövdesi döner
+        final body = apiErrorBody(error);
+        final apiCode = body?['code']?.toString();
+        if (apiCode != null) {
+          final known = AppStrings.apiCodeMessage(apiCode);
+          if (known != null) return known;
+          final msg = body?['message'];
+          if (msg is String && msg.trim().isNotEmpty) return msg;
+        }
         final code = error.response?.statusCode ?? 0;
         if (code == 401) return AppStrings.errorSessionExpired;
         if (code == 403) return AppStrings.errorForbidden;
@@ -287,6 +304,47 @@ class ApiService {
     final resp = await _dio.post(ApiConfig.calculateDailyAttendance,
         queryParameters: params);
     return ApiResponse.fromJson(_readMap(resp.data));
+  }
+
+  // ══════════ AYARLAR VE EKRAN YETKİLERİ (v1.6) ══════════
+
+  /// Uygulama ayarları. Uç nokta yoksa 404 (DioException) fırlatır.
+  Future<AppConfig> getAppConfig() async {
+    final resp = _session.isPatron
+        ? await _dio.get(ApiConfig.patronAppConfig)
+        : await _dio.get(ApiConfig.personelAppConfig,
+            queryParameters: {'personnel_id': _session.personnelId});
+    return AppConfig.fromJson(_readMap(resp.data));
+  }
+
+  Future<ScreenPolicy> getScreenPolicy() async {
+    final resp = await _dio.get(ApiConfig.screenPolicy);
+    return ScreenPolicy.fromJson(_readMap(resp.data));
+  }
+
+  Future<EffectivePolicy> getEffectivePolicy(int personnelId) async {
+    final resp = await _dio.get(ApiConfig.screenPolicyEffective,
+        queryParameters: {'personnel_id': personnelId});
+    return EffectivePolicy.fromJson(_readMap(resp.data));
+  }
+
+  /// [values]: bu kapsamda açıkça ayarlanacak anahtarlar;
+  /// [resetKeys]: bu kapsamdaki kaydı silinip üst kapsama bırakılacaklar.
+  /// Etkilenen personel sayısını döndürür.
+  Future<int> updateScreenPolicy({
+    required PolicyScope scope,
+    required int scopeId,
+    Map<String, bool> values = const {},
+    List<String> resetKeys = const [],
+  }) async {
+    final resp = await _dio.put(ApiConfig.screenPolicy, data: {
+      'scope': scope.apiValue,
+      'scope_id': scope == PolicyScope.company ? 0 : scopeId,
+      if (values.isNotEmpty) 'values': values,
+      if (resetKeys.isNotEmpty) 'reset_keys': resetKeys,
+    });
+    final n = _readMap(resp.data)['affected_personnel_count'];
+    return n is num ? n.toInt() : 0;
   }
 
   // ══════════ PERSONEL ══════════

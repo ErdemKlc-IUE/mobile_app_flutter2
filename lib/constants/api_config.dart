@@ -52,4 +52,10 @@ class ApiConfig {
   static const String advanceHistory = 'personel/advance-history';
   static const String checkInOut = 'personel/check-in-out';
   static const String qrCheckInOut = 'personel/qr-check-in-out';
+
+  // v1.6: sunucudan ayarlar ve ekran yetkileri
+  static const String personelAppConfig = 'personel/app-config';
+  static const String patronAppConfig = 'patron/app-config';
+  static const String screenPolicy = 'patron/screen-policy';
+  static const String screenPolicyEffective = 'patron/screen-policy/effective';
 }

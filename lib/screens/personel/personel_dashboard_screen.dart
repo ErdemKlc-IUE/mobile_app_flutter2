@@ -7,6 +7,8 @@ import '../../widgets/rating_dialog.dart';
 import '../../services/update_service.dart';
 import '../../widgets/today_card.dart';
 import '../../widgets/notification_bell.dart';
+import '../../models/app_config.dart';
+import '../../services/screen_access.dart';
 import '../settings_screen.dart';
 import 'location_checkin_screen.dart';
 import 'qr_checkin_screen.dart';
@@ -94,60 +96,11 @@ class _PersonelDashboardScreenState extends State<PersonelDashboardScreen> {
               child: SingleChildScrollView(
                 padding:
                     const EdgeInsets.symmetric(horizontal: AppDimens.spacingMd),
-                child: Column(children: [
-                  // ═══ BUGÜN KARTI ═══
-                  TodayCard(key: _todayKey),
-                  const SizedBox(height: AppDimens.spacingSm),
-                  // ═══ GİRİŞ-ÇIKIŞ BUTONLARI — 2 kart yan yana ═══
-                  Row(children: [
-                    // Konum ile — primary renk
-                    Expanded(
-                        child: _BigActionCard(
-                      color: AppColors.primary,
-                      icon: Icons.my_location,
-                      label: AppStrings.cardLocation,
-                      onTap: () =>
-                          _goCheckIn(context, const LocationCheckInScreen()),
-                    )),
-                    const SizedBox(width: AppDimens.spacingXs),
-                    // QR + Konum — primary_dark renk
-                    Expanded(
-                        child: _BigActionCard(
-                      color: AppColors.primaryDark,
-                      icon: Icons.camera_alt,
-                      label: AppStrings.cardQr,
-                      onTap: () => _goCheckIn(context, const QrCheckInScreen()),
-                    )),
-                  ]),
-                  const SizedBox(height: AppDimens.spacingSm),
-
-                  // ═══ MENÜ KARTLARI — sol renkli çizgi ═══
-                  MenuCard(
-                    accentColor: AppColors.statusInfo,
-                    title: AppStrings.titleAttendanceReport,
-                    subtitle: AppStrings.menuAttendanceSub,
-                    onTap: () => _go(context, const AttendanceReportScreen()),
-                  ),
-                  MenuCard(
-                    accentColor: AppColors.statusSuccess,
-                    title: AppStrings.titleLeaveRequest,
-                    subtitle: AppStrings.menuLeaveSub,
-                    onTap: () => _go(context, const LeaveRequestScreen()),
-                  ),
-                  MenuCard(
-                    accentColor: AppColors.accent,
-                    title: AppStrings.titleAdvanceRequest,
-                    subtitle: AppStrings.menuAdvanceSub,
-                    onTap: () => _go(context, const AdvanceRequestScreen()),
-                  ),
-                  MenuCard(
-                    accentColor: AppColors.statusWarning,
-                    title: AppStrings.titleMonthlyOvertime,
-                    subtitle: AppStrings.menuOvertimeSub,
-                    onTap: () => _go(context, const MonthlyOvertimeScreen()),
-                  ),
-                  const SizedBox(height: AppDimens.spacingLg),
-                ]),
+                child: ValueListenableBuilder<AppConfig>(
+                  valueListenable: appConfig.current,
+                  builder: (context, config, _) =>
+                      Column(children: _content(context, config)),
+                ),
               ),
             ),
           ],
@@ -156,12 +109,85 @@ class _PersonelDashboardScreenState extends State<PersonelDashboardScreen> {
     );
   }
 
-  void _go(BuildContext ctx, Widget screen) =>
-      Navigator.push(ctx, MaterialPageRoute(builder: (_) => screen));
+  /// Ana ekran içeriği; yöneticinin kapattığı ekranların kartları çizilmez.
+  List<Widget> _content(BuildContext context, AppConfig config) {
+    bool on(ScreenKey k) => config.isScreenAllowed(k);
+    final location = on(ScreenKey.locationCheckin);
+    final qr = on(ScreenKey.qrCheckin);
+    return [
+      // ═══ BUGÜN KARTI ═══ (günlük rapora dayanır)
+      if (on(ScreenKey.attendanceReport)) ...[
+        TodayCard(key: _todayKey),
+        const SizedBox(height: AppDimens.spacingSm),
+      ],
+      // ═══ GİRİŞ-ÇIKIŞ BUTONLARI ═══
+      if (location || qr)
+        Row(children: [
+          if (location)
+            Expanded(
+                child: _BigActionCard(
+              color: AppColors.primary,
+              icon: Icons.my_location,
+              label: AppStrings.cardLocation,
+              onTap: () => _goCheckIn(context, ScreenKey.locationCheckin,
+                  (_) => const LocationCheckInScreen()),
+            )),
+          if (location && qr) const SizedBox(width: AppDimens.spacingXs),
+          if (qr)
+            Expanded(
+                child: _BigActionCard(
+              color: AppColors.primaryDark,
+              icon: Icons.camera_alt,
+              label: AppStrings.cardQr,
+              onTap: () => _goCheckIn(
+                  context, ScreenKey.qrCheckin, (_) => const QrCheckInScreen()),
+            )),
+        ])
+      else
+        const _CheckinByDeviceCard(),
+      const SizedBox(height: AppDimens.spacingSm),
+
+      // ═══ MENÜ KARTLARI — sol renkli çizgi ═══
+      if (on(ScreenKey.attendanceReport))
+        MenuCard(
+          accentColor: AppColors.statusInfo,
+          title: AppStrings.titleAttendanceReport,
+          subtitle: AppStrings.menuAttendanceSub,
+          onTap: () => ScreenAccess.open(context, ScreenKey.attendanceReport,
+              (_) => const AttendanceReportScreen()),
+        ),
+      if (on(ScreenKey.leaveRequest))
+        MenuCard(
+          accentColor: AppColors.statusSuccess,
+          title: AppStrings.titleLeaveRequest,
+          subtitle: AppStrings.menuLeaveSub,
+          onTap: () => ScreenAccess.open(context, ScreenKey.leaveRequest,
+              (_) => const LeaveRequestScreen()),
+        ),
+      if (on(ScreenKey.advanceRequest))
+        MenuCard(
+          accentColor: AppColors.accent,
+          title: AppStrings.titleAdvanceRequest,
+          subtitle: AppStrings.menuAdvanceSub,
+          onTap: () => ScreenAccess.open(context, ScreenKey.advanceRequest,
+              (_) => const AdvanceRequestScreen()),
+        ),
+      if (on(ScreenKey.monthlyOvertime))
+        MenuCard(
+          accentColor: AppColors.statusWarning,
+          title: AppStrings.titleMonthlyOvertime,
+          subtitle: AppStrings.menuOvertimeSub,
+          onTap: () => ScreenAccess.open(context, ScreenKey.monthlyOvertime,
+              (_) => const MonthlyOvertimeScreen()),
+        ),
+      const SizedBox(height: AppDimens.spacingLg),
+    ];
+  }
 
   /// Giriş-çıkış ekranından dönünce "Bugün" kartını yenile
-  Future<void> _goCheckIn(BuildContext ctx, Widget screen) async {
-    await Navigator.push(ctx, MaterialPageRoute(builder: (_) => screen));
+  Future<void> _goCheckIn(
+      BuildContext ctx, ScreenKey key, WidgetBuilder builder) async {
+    await ScreenAccess.open(ctx, key, builder);
     _todayKey.currentState?.reload();
   }
 }
@@ -204,4 +230,30 @@ class _BigActionCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// QR ve konum ile giriş ikisi de kapalıyken gösterilen bilgi kartı
+class _CheckinByDeviceCard extends StatelessWidget {
+  const _CheckinByDeviceCard();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(AppDimens.spacingMd),
+        decoration: BoxDecoration(
+          color: AppColors.cardBackground,
+          borderRadius: BorderRadius.circular(AppDimens.cardRadius),
+          border: Border.all(color: AppColors.divider),
+        ),
+        child: Row(children: [
+          Icon(Icons.sensor_door_outlined,
+              color: AppColors.textSecondary, size: 28),
+          const SizedBox(width: AppDimens.spacingSm),
+          Expanded(
+              child: Text(AppStrings.checkinByDeviceInfo,
+                  style: TextStyle(
+                      fontSize: AppDimens.textBody,
+                      color: AppColors.textSecondary))),
+        ]),
+      );
 }

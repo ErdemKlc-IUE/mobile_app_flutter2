@@ -128,12 +128,13 @@ class _LocationCheckInScreenState extends State<LocationCheckInScreen>
       _isLoading = true;
     });
     final outcome = await CheckInFlow.run(context,
-        send: (devId) => apiService.checkInOut(CheckInOutRequest(
+        send: (devId, confirmed) => apiService.checkInOut(CheckInOutRequest(
             personnelId: sessionManager.personnelId,
             latitude: _lat,
             longitude: _lng,
             type: CheckInType.location,
-            deviceId: devId)));
+            deviceId: devId,
+            confirmedLastAt: confirmed)));
     if (!mounted) return;
     if (outcome == CheckInOutcome.success) {
       // Pop-up "Tamam" ile kapandı → ana ekrana dön (yeni işlem yapılamaz)

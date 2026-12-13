@@ -111,15 +111,3 @@ class AppReviewConfig {
   /// İlk gösterimde "Kapat" butonunun pasif kalacağı süre (saniye).
   static const int firstShowCloseDelaySeconds = 5;
 }
-
-/// Mükerrer giriş-çıkış koruması süreleri
-class CheckInGuardConfig {
-  /// Başarılı kayıttan sonra hiçbir işleme izin verilmeyen süre
-  static const Duration hardCooldown = Duration(seconds: 60);
-
-  /// Aynı QR içeriğinin tekrar okutulamayacağı süre
-  static const Duration sameQrWindow = Duration(minutes: 2);
-
-  /// Bu süre içindeki yeni işlem için kullanıcıdan onay istenir
-  static const Duration confirmWindow = Duration(minutes: 10);
-}

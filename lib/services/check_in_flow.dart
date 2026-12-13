@@ -8,9 +8,14 @@ import '../models/check_in_out_response.dart';
 import '../screens/personel/attendance_report_screen.dart';
 import '../utils/date_utils.dart';
 import '../widgets/checkin_result_dialog.dart';
+import 'api_errors.dart';
 import 'check_in_guard.dart';
 
 enum CheckInOutcome { success, failed, cancelled, blocked }
+
+/// İsteği gönderen işlev. [confirmedLastAt] doluysa isteğe eklenmelidir.
+typedef CheckInSender = Future<CheckInOutResponse> Function(
+    String deviceId, String? confirmedLastAt);
 
 /// Yanıt alınamadığında kaydın sunucuya ulaşıp ulaşmadığının kontrol sonucu
 class VerifyResult {
@@ -25,12 +30,13 @@ class VerifyResult {
 class CheckInFlow {
   static Future<CheckInOutcome> run(
     BuildContext context, {
-    required Future<CheckInOutResponse> Function(String deviceId) send,
+    required CheckInSender send,
     String? qr,
   }) async {
     final pid = sessionManager.personnelId;
+    var userConfirmed = false;
 
-    // ── 1. Mükerrer kayıt kontrolü ──
+    // ── 1. Mükerrer kayıt ön kontrolü (istek göndermeden) ──
     final g = checkInGuard.check(pid, qr: qr);
     switch (g.decision) {
       case GuardDecision.blocked:
@@ -55,24 +61,49 @@ class CheckInFlow {
                 : AppStrings.checkinConfirmRecent(
                     PdksDate.hm(g.lastAt!), g.lastAction));
         if (!ok) return CheckInOutcome.cancelled;
+        userConfirmed = true;
       case GuardDecision.allow:
         break;
     }
+    if (!context.mounted) return CheckInOutcome.cancelled;
+    return _submit(context, send: send, qr: qr, userConfirmed: userConfirmed);
+  }
 
-    // ── 2. İstek ──
+  /// İsteği gönderir ve sonucu gösterir. [confirmedLastAt]: sunucunun onay
+  /// istediği son kayıt zamanı (kullanıcı onayladıktan sonra aynen gönderilir).
+  static Future<CheckInOutcome> _submit(
+    BuildContext context, {
+    required CheckInSender send,
+    String? qr,
+    required bool userConfirmed,
+    String? confirmedLastAt,
+    int attempt = 0,
+  }) async {
+    final pid = sessionManager.personnelId;
     final startedAt = DateTime.now();
     CheckInOutResponse resp;
     try {
       final devId = await sessionManager.getDeviceId();
-      resp = await send(devId);
+      resp = await send(devId, confirmedLastAt);
     } catch (e) {
       if (!context.mounted) return CheckInOutcome.failed;
+      if (apiErrorCode(e) == ApiErrorCode.duplicateCheckin) {
+        return _handleDuplicate(context, e,
+            send: send, qr: qr, userConfirmed: userConfirmed, attempt: attempt);
+      }
+      if (isScreenDisabled(e)) {
+        await showCheckinInfoDialog(context,
+            title: AppStrings.screenDisabledTitle,
+            message: AppStrings.screenDisabledMessage,
+            icon: Icons.block);
+        return CheckInOutcome.blocked;
+      }
       return _handleError(context, e, startedAt, send: send, qr: qr);
     }
 
     if (!context.mounted) return CheckInOutcome.failed;
 
-    // ── 3. Sonuç ──
+    // ── Sonuç ──
     if (resp.success) {
       await checkInGuard.recordSuccess(pid, action: resp.direction, qr: qr);
       if (!context.mounted) return CheckInOutcome.success;
@@ -95,6 +126,63 @@ class CheckInFlow {
     return CheckInOutcome.failed;
   }
 
+  /// Sunucu tekrar korumasına takıldı (409 DUPLICATE_CHECKIN).
+  /// - requires_confirmation: false → bekleme süresi dolmadı.
+  /// - requires_confirmation: true → kullanıcı onaylarsa `last_at` değeri
+  ///   `confirmed_last_at` olarak geri gönderilir.
+  static Future<CheckInOutcome> _handleDuplicate(
+    BuildContext context,
+    Object e, {
+    required CheckInSender send,
+    String? qr,
+    required bool userConfirmed,
+    required int attempt,
+  }) async {
+    final pid = sessionManager.personnelId;
+    final body = apiErrorBody(e) ?? const {};
+    final lastRaw = body['last_at']?.toString();
+    final lastAt =
+        lastRaw == null ? null : DateTime.tryParse(lastRaw)?.toLocal();
+    final retryRaw = body['retry_after_sec'];
+    final retry = retryRaw is num
+        ? retryRaw.toInt()
+        : int.tryParse(retryRaw?.toString() ?? '') ?? 0;
+    final needsConfirm = body['requires_confirmation'] == true;
+    if (lastAt != null) await checkInGuard.noteServerLast(pid, lastAt);
+    if (!context.mounted) return CheckInOutcome.blocked;
+
+    if (!needsConfirm) {
+      await showCheckinInfoDialog(context,
+          title: AppStrings.checkinWaitTitle,
+          message: lastAt != null && retry > 0
+              ? AppStrings.checkinWaitMessage(PdksDate.hm(lastAt), retry)
+              : apiErrorMessage(e));
+      return CheckInOutcome.blocked;
+    }
+
+    // Onay isteniyor ama gönderilecek değer yoksa ya da onaya rağmen yine
+    // reddedildiyse döngüye girme
+    if (lastRaw == null || lastAt == null || attempt >= 2) {
+      await showCheckinResultDialog(context,
+          success: false, message: apiErrorMessage(e));
+      return CheckInOutcome.failed;
+    }
+    if (!userConfirmed) {
+      final ok = await showCheckinConfirmDialog(context,
+          title: AppStrings.checkinConfirmTitle,
+          message: AppStrings.checkinConfirmRecent(
+              PdksDate.hm(lastAt), checkInGuard.lastAction(pid)));
+      if (!ok) return CheckInOutcome.cancelled;
+      if (!context.mounted) return CheckInOutcome.cancelled;
+    }
+    return _submit(context,
+        send: send,
+        qr: qr,
+        userConfirmed: true,
+        confirmedLastAt: lastRaw,
+        attempt: attempt + 1);
+  }
+
   /// Başarılı kayıttan sonra (bildirim iptali vb.) çağrılır
   static void Function(String? direction)? onCheckInSuccess;
 
@@ -112,7 +200,7 @@ class CheckInFlow {
     BuildContext context,
     Object e,
     DateTime startedAt, {
-    required Future<CheckInOutResponse> Function(String deviceId) send,
+    required CheckInSender send,
     String? qr,
   }) async {
     final pid = sessionManager.personnelId;
