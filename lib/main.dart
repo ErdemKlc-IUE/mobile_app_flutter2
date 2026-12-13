@@ -26,6 +26,9 @@ import 'services/check_in_flow.dart';
 import 'services/check_in_guard.dart';
 import 'services/crash_reporter.dart';
 import 'services/device_capabilities.dart';
+import 'services/device_registration.dart';
+import 'services/message_service.dart';
+import 'screens/personel/messages_screen.dart';
 import 'services/notification_service.dart';
 import 'services/screen_access.dart';
 import 'models/app_config.dart';
@@ -42,6 +45,7 @@ late AppSettings appSettings;
 
 /// Sunucudan gelen uygulama ayarları (ekran yetkileri, süreler, dışa aktarma)
 late AppConfigService appConfig;
+late MessageService messageService;
 
 /// pubspec.yaml'daki sürüm (ör. "1.1.0")
 String appVersion = '';
@@ -77,6 +81,17 @@ void main() async {
   appConfig = AppConfigService(prefs, sessionManager, apiService);
   appConfig.loadCached();
   apiService.onScreenDisabled = () => appConfig.refresh(force: true);
+  messageService = MessageService(prefs, sessionManager, apiService,
+      screenAllowed: () => MessageService.allowedBy(appConfig.value));
+  // Mesaj yetkisi kapanınca rozet ve kart temizlenir, açılınca yeniden okunur
+  var messagesAllowed = MessageService.allowedBy(appConfig.value);
+  appConfig.current.addListener(() {
+    final now = MessageService.allowedBy(appConfig.value);
+    if (now != messagesAllowed) {
+      messagesAllowed = now;
+      messageService.sync();
+    }
+  });
   checkInGuard = CheckInGuard(prefs,
       durations: () => appConfig.value.guard,
       serverConfirms: () => appConfig.value.fromServer);
@@ -157,6 +172,11 @@ Future<void> onSessionStarted({bool waitForConfig = false}) async {
   }
   await BackgroundService.register();
   ShortcutService.refresh();
+  // Beklemeden: cihaz kaydı (her girişte yenilenir) ve mesaj kontrolü
+  SharedPreferences.getInstance().then((prefs) => DeviceRegistration.sync(
+      prefs, sessionManager, apiService,
+      appBuild: appBuild, force: true));
+  refresh.whenComplete(() => messageService.sync());
   if (!sessionManager.isPatron) {
     await NotificationService.scheduleReminders(
         settings: appSettings, personnelId: sessionManager.personnelId);
@@ -165,6 +185,7 @@ Future<void> onSessionStarted({bool waitForConfig = false}) async {
 
 /// Oturum kapandığında arka plan görevleri ve hatırlatıcılar iptal edilir
 Future<void> onSessionEnded() async {
+  messageService.reset();
   await appConfig.clear();
   await BackgroundService.cancel();
   await NotificationService.cancelAllReminders();
@@ -200,6 +221,11 @@ void handleNotificationPayload(String? payload) {
       if (!patron) {
         ScreenAccess.open(nav.context, ScreenKey.advanceRequest,
             (_) => const AdvanceRequestScreen());
+      }
+    case NotifPayload.messages:
+      if (!patron) {
+        ScreenAccess.open(
+            nav.context, ScreenKey.messages, (_) => const MessagesScreen());
       }
     default:
       break; // hatırlatıcı: ana ekran zaten açık
@@ -243,7 +269,15 @@ class OnlinePDKSAppState extends State<OnlinePDKSApp>
     // iOS'ta arka plan görevi olmadığı için talepler açılışta kontrol edilir
     if (state == AppLifecycleState.resumed) {
       appConfig.refresh();
-      if (Platform.isIOS) BackgroundService.runOnce();
+      // iOS'ta arka plan kontrolü garanti olmadığı için uygulama her öne
+      // geldiğinde kontrol turu çalışır (yeni mesaj bildirimi dahil).
+      final check =
+          Platform.isIOS ? BackgroundService.runOnce() : Future<void>.value();
+      check.whenComplete(() => messageService.sync());
+      if (sessionManager.isLoggedIn) {
+        DeviceRegistration.sync(appSettings.prefs, sessionManager, apiService,
+            appBuild: appBuild);
+      }
     }
   }
 

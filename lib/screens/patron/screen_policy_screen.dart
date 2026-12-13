@@ -11,8 +11,8 @@ import '../../services/api_errors.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/personnel_picker.dart';
 
-/// Yetki ekranında gösterilen anahtarlar. Mesajlar ve fazla mesai anketleri
-/// ekranları uygulamaya eklendiğinde (v1.7, v1.8) buraya alınır.
+/// Yetki ekranında gösterilen anahtarlar. Fazla mesai anketleri ekranı
+/// uygulamaya eklendiğinde (v1.8) buraya alınır.
 class PolicyKeyInfo {
   final String key;
   final IconData icon;
@@ -32,6 +32,8 @@ class PolicyKeyInfo {
         () => AppStrings.titleAdvanceRequest),
     PolicyKeyInfo(ScreenKey.monthlyOvertime.apiKey, Icons.more_time,
         () => AppStrings.titleMonthlyOvertime),
+    PolicyKeyInfo(ScreenKey.messages.apiKey, Icons.mail_outline,
+        () => AppStrings.policyKeyMessages),
   ];
 
   static final exports = <PolicyKeyInfo>[

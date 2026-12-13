@@ -923,4 +923,114 @@ class AppStrings {
       _t('Dosya oluşturulamadı.', 'The file could not be created.');
 
   static String get diagShare => _t('Destek için paylaş', 'Share for support');
+
+  // ── v1.7: yönetici mesajları ──
+  static String get notifChannelMessages =>
+      _t('Yönetici mesajları', 'Manager messages');
+  static String get notifChannelMessagesDesc =>
+      _t('Yöneticinizin gönderdiği mesajlar', 'Messages sent by your manager');
+  static String get msgNotifTitle =>
+      _t('Yeni yönetici mesajı', 'New message from your manager');
+  static String get msgNotifTitleImportant =>
+      _t('Önemli yönetici mesajı', 'Important message from your manager');
+  static String msgNotifMany(int n) =>
+      _t('$n yeni mesajınız var', 'You have $n new messages');
+
+  static String get titleMessages => _t('Mesajlar', 'Messages');
+  static String get msgEmpty =>
+      _t('Henüz mesajınız yok.', 'You have no messages yet.');
+  static String get msgImportant => _t('Önemli', 'Important');
+  static String get msgNew => _t('Yeni', 'New');
+  static String get msgLoadMore => _t('Daha fazla göster', 'Show more');
+  static String msgExpires(String d) =>
+      _t('Son geçerlilik: $d', 'Valid until: $d');
+  static String get msgNotSupported => _t(
+      'Sunucunuz mesaj özelliğini henüz desteklemiyor.',
+      'Your server does not support messages yet.');
+  static String get msgImportantCard =>
+      _t('Okunmamış önemli mesaj', 'Unread important message');
+  static String get settingsMessageNotif =>
+      _t('Yönetici mesajları', 'Manager messages');
+  static String get settingsMessageNotifSub => _t(
+      'Yeni mesajda bildirim göster. Mesajlar yaklaşık 15 dakikada bir kontrol edilir.',
+      'Notify on new messages. Messages are checked about every 15 minutes.');
+  static String get settingsMessageNotifSubIos => _t(
+      'Yeni mesajda bildirim göster. iPhone\'da mesajlar uygulama açıldığında kontrol edilir.',
+      'Notify on new messages. On iPhone, messages are checked when the app is opened.');
+
+  // Patron
+  static String get titleSendMessage => _t('Personele Mesaj', 'Message Staff');
+  static String get sendMessageSubtitle => _t(
+      'Duyuru ve çağrı gönderin, kimlerin okuduğunu görün',
+      'Send announcements and see who has read them');
+  static String get titleNewMessage => _t('Yeni Mesaj', 'New Message');
+  static String get btnNewMessage => _t('Yeni mesaj', 'New message');
+  static String get msgSentEmpty =>
+      _t('Henüz mesaj göndermediniz.', 'You have not sent any messages yet.');
+  static String msgReadOf(int read, int total) =>
+      _t('$read / $total okudu', '$read of $total read');
+  static String get msgFromPanel => _t('Web paneli', 'Web panel');
+  static String get msgFieldTitle => _t('Başlık', 'Title');
+  static String get msgFieldBody => _t('Mesaj', 'Message');
+  static String get msgTemplates => _t('Hazır mesajlar', 'Templates');
+  static String get msgRecipients => _t('Alıcılar', 'Recipients');
+  static String get msgRecipientsAll => _t('Tüm personel', 'All staff');
+  static String get msgRecipientsPick => _t('Seçerek', 'Selected');
+  static String get msgPickRecipients =>
+      _t('Departman ya da kişi seçin', 'Choose departments or people');
+  static String msgPicked(int d, int p) =>
+      _t('$d departman, $p kişi seçildi', '$d departments, $p people selected');
+  static String get msgMarkImportant => _t('Önemli mesaj', 'Important');
+  static String get msgMarkImportantSub => _t(
+      'Okunana kadar personelin ana ekranında gösterilir',
+      'Shown on the staff home screen until read');
+  static String msgPreviewCount(int n) =>
+      _t('$n kişiye gönderilecek', 'Will be sent to $n people');
+  static String get msgPreviewNone => _t(
+      'Seçime uyan, mesaj alabilecek personel yok.',
+      'No staff matching the selection can receive messages.');
+  static String get msgDelayNote => _t(
+      'Bildirim Android\'de yaklaşık 15 dakika içinde, iPhone\'da uygulama açıldığında ulaşır. Acil durumlar için tek kanal olarak kullanmayın.',
+      'The notification arrives within about 15 minutes on Android and when the app is opened on iPhone. Do not rely on it alone for urgent matters.');
+  static String get btnSend => _t('Gönder', 'Send');
+  static String get msgSendConfirmTitle =>
+      _t('Mesaj gönderilsin mi?', 'Send this message?');
+  static String msgSendConfirm(int n) => _t(
+      'Mesaj $n kişiye gönderilecek. Gönderilen mesaj geri alınamaz.',
+      'The message will be sent to $n people. A sent message cannot be recalled.');
+  static String msgSent(int n) =>
+      _t('Mesaj $n kişiye gönderildi', 'Message sent to $n people');
+  static String get msgTitleRequired => _t('Başlık yazın', 'Enter a title');
+  static String get msgBodyRequired => _t('Mesaj yazın', 'Enter a message');
+  static String get msgRecipientsRequired =>
+      _t('Alıcı seçin', 'Choose recipients');
+  static String get titleMessageDetail =>
+      _t('Mesaj Ayrıntısı', 'Message Details');
+  static String get msgFilterAll => _t('Tümü', 'All');
+  static String get msgFilterRead => _t('Okuyanlar', 'Read');
+  static String get msgFilterUnread => _t('Okumayanlar', 'Unread');
+  static String msgReadAt(String d) => _t('Okundu: $d', 'Read: $d');
+  static String get msgNotRead => _t('Okunmadı', 'Not read');
+  static String get titlePickRecipients => _t('Alıcı Seç', 'Choose Recipients');
+  static String get pickDepartments => _t('Departmanlar', 'Departments');
+  static String get pickPeople => _t('Kişiler', 'People');
+  static String pickDone(int n) => _t('Seçimi onayla ($n)', 'Confirm ($n)');
+  static String get profileSendMessage => _t('Mesaj gönder', 'Send message');
+  static List<(String, String)> get msgBuiltinTemplates => isEnglish
+      ? const [
+          ('Come to Accounting', 'Please stop by the accounting office today.'),
+          ('Come to HR', 'Please stop by Human Resources today.'),
+          (
+            'See your manager',
+            'Please see your manager when you are available.'
+          ),
+        ]
+      : const [
+          ('Muhasebeye uğrayın', 'Lütfen gün içinde muhasebeye uğrayın.'),
+          ('İK\'ya uğrayın', 'Lütfen gün içinde İnsan Kaynakları\'na uğrayın.'),
+          (
+            'Yöneticinize uğrayın',
+            'Lütfen uygun olduğunuzda yöneticinize uğrayın.'
+          ),
+        ];
 }

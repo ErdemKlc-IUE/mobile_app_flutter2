@@ -10,6 +10,7 @@ import '../services/background_service.dart';
 import '../services/notification_service.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/app_lock.dart';
+import '../models/app_config.dart';
 import 'battery_help_screen.dart';
 import 'diagnostics_screen.dart';
 import 'notification_history_screen.dart';
@@ -103,6 +104,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 if (v) await BackgroundService.register();
               },
             ),
+            if (!_isPatron &&
+                appConfig.value.fromServer &&
+                appConfig.value.isScreenAllowed(ScreenKey.messages))
+              SwitchListTile(
+                title: Text(AppStrings.settingsMessageNotif),
+                subtitle: Text(Platform.isAndroid
+                    ? AppStrings.settingsMessageNotifSub
+                    : AppStrings.settingsMessageNotifSubIos),
+                value: _s.messageNotifications,
+                onChanged: (v) => setState(() => _s.messageNotifications = v),
+              ),
             ListTile(
               leading: const Icon(Icons.notifications_outlined),
               title: Text(AppStrings.titleNotificationHistory),

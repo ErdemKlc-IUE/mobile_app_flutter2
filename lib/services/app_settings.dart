@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Kullanıcı ayarları (cihazda saklanır; sunucuya gönderilmez).
 class AppSettings {
   static const _kRequestNotif = 'set_request_notif';
+  static const _kMessageNotif = 'set_message_notif';
   static const _kReminderIn = 'set_reminder_in';
   static const _kReminderInTime = 'set_reminder_in_time';
   static const _kReminderOut = 'set_reminder_out';
@@ -23,6 +24,10 @@ class AppSettings {
   /// Patron: yeni talep bildirimleri; personel: talep sonucu bildirimleri
   bool get requestNotifications => prefs.getBool(_kRequestNotif) ?? true;
   set requestNotifications(bool v) => prefs.setBool(_kRequestNotif, v);
+
+  /// Yeni yönetici mesajında bildirim gösterilsin mi (personel)
+  bool get messageNotifications => prefs.getBool(_kMessageNotif) ?? true;
+  set messageNotifications(bool v) => prefs.setBool(_kMessageNotif, v);
 
   bool get reminderIn => prefs.getBool(_kReminderIn) ?? false;
   set reminderIn(bool v) => prefs.setBool(_kReminderIn, v);

@@ -18,6 +18,8 @@ import 'personnel_detail_screen.dart';
 import 'late_early_list_screen.dart';
 import 'leave_calendar_screen.dart';
 import 'screen_policy_screen.dart';
+import 'sent_messages_screen.dart';
+import '../../services/device_registration.dart';
 import '../../models/app_config.dart';
 import '../../widgets/update_banner.dart';
 import '../../widgets/background_health_card.dart';
@@ -248,6 +250,21 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
                       context,
                       MaterialPageRoute(
                           builder: (_) => const LeaveCalendarScreen())),
+                ),
+                // ═══ Personele mesaj (sunucu destekliyorsa) ═══
+                ValueListenableBuilder<AppConfig>(
+                  valueListenable: appConfig.current,
+                  builder: (context, config, _) => config.fromServer
+                      ? MenuCard(
+                          accentColor: AppColors.statusInfo,
+                          title: AppStrings.titleSendMessage,
+                          subtitle: AppStrings.sendMessageSubtitle,
+                          onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => const SentMessagesScreen())),
+                        )
+                      : const SizedBox.shrink(),
                 ),
                 // ═══ Personel yetkileri (sunucu destekliyorsa) ═══
                 ValueListenableBuilder<AppConfig>(
@@ -499,6 +516,9 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
                     child: Text(AppStrings.btnCancel)),
                 TextButton(
                     onPressed: () async {
+                      // Oturum kapanmadan önce cihaz kaydı silinir
+                      await DeviceRegistration.remove(
+                          appSettings.prefs, sessionManager, apiService);
                       await sessionManager.logoutPatron();
                       await onSessionEnded();
                       if (mounted) {

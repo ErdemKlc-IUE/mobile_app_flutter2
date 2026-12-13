@@ -11,6 +11,12 @@ import 'package:online_pdks/models/personnel_info.dart';
 import 'package:online_pdks/screens/battery_help_screen.dart';
 import 'package:online_pdks/screens/diagnostics_screen.dart';
 import 'package:online_pdks/screens/login_screen.dart';
+import 'package:online_pdks/models/department.dart';
+import 'package:online_pdks/models/mobile_message.dart';
+import 'package:online_pdks/screens/patron/message_compose_screen.dart';
+import 'package:online_pdks/screens/patron/sent_messages_screen.dart';
+import 'package:online_pdks/screens/personel/messages_screen.dart';
+import 'package:online_pdks/widgets/audience_picker.dart';
 import 'package:online_pdks/services/device_capabilities.dart';
 import 'package:online_pdks/screens/module_selection_screen.dart';
 import 'package:online_pdks/screens/notification_history_screen.dart';
@@ -54,6 +60,27 @@ final Map<String, Widget Function()> _patronScreens = {
   'patron-gec-erken': () => const LateEarlyListScreen(),
   'patron-yetkiler': () => const ScreenPolicyScreen(),
   'patron-yetkiler-kisi': () => ScreenPolicyScreen(initialPerson: _person),
+  'patron-mesajlar': () => const SentMessagesScreen(),
+  'patron-mesaj-yaz': () => const MessageComposeScreen(),
+  'patron-mesaj-yaz-kisi': () => MessageComposeScreen(initialPerson: _person),
+  'patron-mesaj-ayrinti': () => const SentMessageDetailScreen(id: 12),
+  'patron-alici-sec': () => AudiencePickerScreen(departments: [
+        Department(id: 1, name: 'İnsan Kaynakları'),
+        Department(id: 2, name: 'Üretim'),
+        Department(id: 3, name: 'Çağrı Merkezi ve Müşteri İlişkileri'),
+      ], people: [
+        _person,
+        PersonnelInfo(
+            id: 102,
+            name: 'Şule Öztürk',
+            department: 'Üretim',
+            status: 'active'),
+        PersonnelInfo(
+            id: 103,
+            name: 'Çağrı Yıldırım',
+            department: 'Üretim',
+            status: 'late'),
+      ], initial: const Audience(departmentIds: {2}, personnelIds: {102})),
   'patron-ayarlar': () => const SettingsScreen(),
   'pil-yardimi': () => const BatteryHelpScreen(androidOverride: true),
   'pil-yardimi-ios': () => const BatteryHelpScreen(androidOverride: false),
@@ -73,6 +100,16 @@ final Map<String, Widget Function()> _personelScreens = {
   'personel-mesai': () => const MonthlyOvertimeScreen(),
   'personel-izin': () => const LeaveRequestScreen(),
   'personel-avans': () => const AdvanceRequestScreen(),
+  'personel-mesajlar': () => const MessagesScreen(),
+  'personel-mesaj-ayrinti': () => MessageDetailScreen(
+      message: PersonnelMessage(
+          id: 12,
+          title: 'Muhasebeye uğrayın',
+          body:
+              'Lütfen gün içinde muhasebeye uğrayın. Bordro imzası bekleniyor.',
+          priority: 'high',
+          createdAt: DateTime(2026, 12, 13, 9, 40),
+          expiresAt: DateTime(2026, 12, 20, 18, 0))),
   'personel-ayarlar': () => const SettingsScreen(),
   'modul-secimi': () => const ModuleSelectionScreen(),
   'giris-personel': () => const LoginScreen(moduleType: 'personel'),

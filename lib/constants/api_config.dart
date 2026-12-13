@@ -58,4 +58,14 @@ class ApiConfig {
   static const String patronAppConfig = 'patron/app-config';
   static const String screenPolicy = 'patron/screen-policy';
   static const String screenPolicyEffective = 'patron/screen-policy/effective';
+
+  // v1.7: cihaz kaydı ve yönetici mesajları
+  static const String personelDeviceToken = 'personel/device-token';
+  static const String patronDeviceToken = 'patron/device-token';
+  static const String personelMessages = 'personel/messages';
+  static String personelMessageRead(int id) => 'personel/messages/$id/read';
+  static const String messageTemplates = 'patron/message-templates';
+  static const String patronMessagesPreview = 'patron/messages/preview';
+  static const String patronMessages = 'patron/messages';
+  static String patronMessage(int id) => 'patron/messages/$id';
 }

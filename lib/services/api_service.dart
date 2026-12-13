@@ -19,6 +19,7 @@ import '../models/leave_submit_request.dart';
 import '../models/advance_request.dart';
 import '../models/advance_submit_request.dart';
 import '../models/app_config.dart';
+import '../models/mobile_message.dart';
 import '../models/approval_request.dart';
 import '../models/check_in_out_request.dart';
 import '../models/check_in_out_response.dart';
@@ -345,6 +346,77 @@ class ApiService {
     });
     final n = _readMap(resp.data)['affected_personnel_count'];
     return n is num ? n.toInt() : 0;
+  }
+
+  // ══════════ v1.7: CİHAZ KAYDI VE MESAJLAR ══════════
+
+  /// Cihazı sunucuya kaydeder (web panelindeki cihaz listesi için).
+  Future<void> registerDevice(Map<String, dynamic> body) async {
+    await _dio.post(
+        _session.isPatron
+            ? ApiConfig.patronDeviceToken
+            : ApiConfig.personelDeviceToken,
+        data: body);
+  }
+
+  Future<void> unregisterDevice(String deviceId) async {
+    await _dio.delete(
+        _session.isPatron
+            ? ApiConfig.patronDeviceToken
+            : ApiConfig.personelDeviceToken,
+        queryParameters: {'device_id': deviceId});
+  }
+
+  /// Personelin mesajları. [sinceId] verilirse yalnız daha yeni mesajlar
+  /// (eskiden yeniye); verilmezse yeniden eskiye, sayfa başı 50.
+  Future<List<PersonnelMessage>> getMessages(
+      {int? sinceId, int page = 1}) async {
+    final resp = await _dio.get(ApiConfig.personelMessages, queryParameters: {
+      if (sinceId != null) 'since_id': sinceId,
+      'page': page,
+    });
+    return PersonnelMessage.listFromJson(resp.data);
+  }
+
+  Future<void> markMessageRead(int id) async {
+    await _dio.post(ApiConfig.personelMessageRead(id));
+  }
+
+  Future<List<MessageTemplate>> getMessageTemplates() async {
+    final resp = await _dio.get(ApiConfig.messageTemplates);
+    return MessageTemplate.listFromJson(resp.data);
+  }
+
+  Future<AudienceCount> previewMessage(Audience target) async {
+    final resp =
+        await _dio.post(ApiConfig.patronMessagesPreview, data: target.toJson());
+    return AudienceCount.fromJson(_readMap(resp.data));
+  }
+
+  Future<AudienceCount> sendMessage({
+    required String title,
+    required String body,
+    required Audience target,
+    String priority = MessagePriority.normal,
+  }) async {
+    final resp = await _dio.post(ApiConfig.patronMessages, data: {
+      'title': title,
+      'body': body,
+      'priority': priority,
+      'target': target.toJson(),
+    });
+    return AudienceCount.fromJson(_readMap(resp.data));
+  }
+
+  Future<List<SentMessage>> getSentMessages({int page = 1}) async {
+    final resp = await _dio
+        .get(ApiConfig.patronMessages, queryParameters: {'page': page});
+    return SentMessage.listFromJson(resp.data);
+  }
+
+  Future<SentMessageDetail> getSentMessage(int id) async {
+    final resp = await _dio.get(ApiConfig.patronMessage(id));
+    return SentMessageDetail.fromJson(_readMap(resp.data));
   }
 
   // ══════════ PERSONEL ══════════

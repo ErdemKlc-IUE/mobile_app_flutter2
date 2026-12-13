@@ -10,6 +10,7 @@ import '../../utils/tr_text.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/device_reset.dart';
 import 'screen_policy_screen.dart';
+import 'message_compose_screen.dart';
 
 /// Patron için tek personelin ekranı: bugünkü durum, uygulamadaki ekran
 /// yetkileri ve cihaz kaydı sıfırlama.
@@ -133,6 +134,18 @@ class _PersonnelProfileScreenState extends State<PersonnelProfileScreen> {
           if (!_policyUnsupported) ...[
             const SizedBox(height: AppDimens.spacingSm),
             _permissionsCard(),
+          ],
+          // Mesaj: sunucu yeni uç noktaları destekliyorsa ve kişi patron değilse
+          if (appConfig.value.fromServer && !p.isPatron) ...[
+            const SizedBox(height: AppDimens.spacingSm),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.mail_outline),
+              label: Text(AppStrings.profileSendMessage),
+              onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => MessageComposeScreen(initialPerson: p))),
+            ),
           ],
         ],
       ),

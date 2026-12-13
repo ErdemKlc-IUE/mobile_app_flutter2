@@ -24,7 +24,9 @@ import 'package:online_pdks/models/dashboard_summary.dart';
 import 'package:online_pdks/models/department.dart';
 import 'package:online_pdks/models/late_early_record.dart';
 import 'package:online_pdks/models/leave_request.dart';
+import 'package:online_pdks/models/mobile_message.dart';
 import 'package:online_pdks/models/monthly_overtime.dart';
+import 'package:online_pdks/services/message_service.dart';
 import 'package:online_pdks/models/personnel_info.dart';
 import 'package:online_pdks/services/api_service.dart';
 import 'package:online_pdks/services/app_settings.dart';
@@ -79,6 +81,168 @@ class FakeApiService extends ApiService {
       response:
           Response(requestOptions: RequestOptions(path: path), statusCode: 404),
       type: DioExceptionType.badResponse);
+
+  // ── v1.7: mesajlar ──
+
+  /// Personelin sunucudaki mesajları (yeniden eskiye döndürülür)
+  List<PersonnelMessage> messages = [
+    PersonnelMessage(
+        id: 12,
+        title: 'Muhasebeye uğrayın',
+        body: 'Lütfen gün içinde muhasebeye uğrayın. Bordro imzası bekleniyor.',
+        priority: 'high',
+        createdAt: DateTime(2026, 12, 13, 9, 40)),
+    PersonnelMessage(
+        id: 11,
+        title: 'Yılbaşı mesai düzeni hakkında duyuru',
+        body: '31 Aralık Perşembe günü mesai 13:00\'te sona erecektir.',
+        createdAt: DateTime(2026, 12, 12, 16, 5)),
+    PersonnelMessage(
+        id: 9,
+        title: 'İş güvenliği eğitimi',
+        body:
+            'Eğitim 15 Aralık Salı 10:00\'da toplantı salonunda yapılacaktır.',
+        createdAt: DateTime(2026, 12, 8, 11, 0),
+        readAt: DateTime(2026, 12, 8, 12, 30)),
+  ];
+
+  /// true: mesaj çağrıları ağ hatası verir
+  bool messagesOffline = false;
+  final List<int> readCalls = [];
+  final List<Map<String, dynamic>> deviceCalls = [];
+  final List<Map<String, dynamic>> sentCalls = [];
+
+  DioException _offline(String path) => DioException(
+      requestOptions: RequestOptions(path: path),
+      type: DioExceptionType.connectionError);
+
+  @override
+  Future<List<PersonnelMessage>> getMessages(
+      {int? sinceId, int page = 1}) async {
+    if (config == null) throw _notFound('personel/messages');
+    if (messagesOffline) throw _offline('personel/messages');
+    if (page > 1) return [];
+    final list = [...messages]..sort((a, b) => b.id.compareTo(a.id));
+    return sinceId == null
+        ? list
+        : (list.where((m) => m.id > sinceId).toList().reversed.toList());
+  }
+
+  @override
+  Future<void> markMessageRead(int id) async {
+    if (messagesOffline) throw _offline('personel/messages/$id/read');
+    if (!messages.any((m) => m.id == id)) {
+      throw _notFound('personel/messages/$id/read');
+    }
+    readCalls.add(id);
+    messages = [
+      for (final m in messages) m.id == id ? m.asRead(DateTime.now()) : m
+    ];
+  }
+
+  @override
+  Future<List<MessageTemplate>> getMessageTemplates() async {
+    if (config == null) throw _notFound('patron/message-templates');
+    return const [
+      MessageTemplate(
+          title: 'Muhasebeye uğrayın', body: 'Lütfen muhasebeye uğrayın.'),
+      MessageTemplate(
+          title: 'İK\'ya uğrayın',
+          body: 'Lütfen İnsan Kaynakları\'na uğrayın.'),
+      MessageTemplate(
+          title: 'Toplantı',
+          body: 'Saat 15:00\'te toplantı salonunda buluşalım.'),
+    ];
+  }
+
+  @override
+  Future<AudienceCount> previewMessage(Audience target) async {
+    if (config == null) throw _notFound('patron/messages/preview');
+    final n = target.all
+        ? 128
+        : target.departmentIds.length * 12 + target.personnelIds.length;
+    return AudienceCount(recipientCount: n, noPushCount: n);
+  }
+
+  @override
+  Future<AudienceCount> sendMessage(
+      {required String title,
+      required String body,
+      required Audience target,
+      String priority = 'normal'}) async {
+    sentCalls.add({
+      'title': title,
+      'body': body,
+      'priority': priority,
+      'target': target.toJson()
+    });
+    return previewMessage(target);
+  }
+
+  @override
+  Future<List<SentMessage>> getSentMessages({int page = 1}) async {
+    if (config == null) throw _notFound('patron/messages');
+    if (page > 1) return [];
+    return [
+      SentMessage(
+          id: 12,
+          title: 'Muhasebeye uğrayın',
+          priority: 'high',
+          senderType: 'patron',
+          createdAt: DateTime(2026, 12, 13, 9, 40),
+          recipientCount: 3,
+          readCount: 1),
+      SentMessage(
+          id: 11,
+          title: 'Yılbaşı mesai düzeni hakkında duyuru',
+          senderType: 'panel',
+          createdAt: DateTime(2026, 12, 12, 16, 5),
+          recipientCount: 128,
+          readCount: 97),
+    ];
+  }
+
+  @override
+  Future<SentMessageDetail> getSentMessage(int id) async =>
+      SentMessageDetail.fromJson({
+        'message': {
+          'id': id,
+          'title': 'Muhasebeye uğrayın',
+          'body':
+              'Lütfen gün içinde muhasebeye uğrayın. Bordro imzası bekleniyor.',
+          'priority': 'high',
+          'sender_type': 'patron',
+          'created_at': '2026-12-13T06:40:00+00:00',
+        },
+        'recipients': [
+          {
+            'personnel_id': 101,
+            'personnel_name': 'İsmail Çelik',
+            'read_at': '2026-12-13T07:02:00+00:00'
+          },
+          {
+            'personnel_id': 102,
+            'personnel_name': 'Şule Öztürk',
+            'read_at': null
+          },
+          {
+            'personnel_id': 103,
+            'personnel_name': 'Çağrı Yıldırım',
+            'read_at': null
+          },
+        ],
+      });
+
+  @override
+  Future<void> registerDevice(Map<String, dynamic> body) async {
+    if (config == null) throw _notFound('device-token');
+    deviceCalls.add(body);
+  }
+
+  @override
+  Future<void> unregisterDevice(String deviceId) async {
+    deviceCalls.add({'delete': deviceId});
+  }
 
   @override
   Future<AppConfig> getAppConfig() async =>
@@ -296,9 +460,13 @@ Future<void> setUpFakeApp(
   app.checkInGuard = CheckInGuard(prefs,
       durations: () => app.appConfig.value.guard,
       serverConfirms: () => app.appConfig.value.fromServer);
+  app.messageService = MessageService(prefs, app.sessionManager, api,
+      screenAllowed: () => MessageService.allowedBy(app.appConfig.value),
+      notifier: (_, __) async {});
+  await app.messageService.sync();
   app.appSettings = await AppSettings.load();
-  app.appVersion = '1.6.0';
-  app.appBuild = 12;
+  app.appVersion = '1.7.0';
+  app.appBuild = 13;
   DeviceCapabilities.current = const DeviceCapabilities();
   AppStrings.isEnglish = false;
   _mockPlatformChannels();

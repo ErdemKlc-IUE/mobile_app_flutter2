@@ -12,10 +12,14 @@ import '../models/app_config.dart';
 import 'api_service.dart';
 import 'app_config_service.dart';
 import 'app_settings.dart';
+import 'message_service.dart';
 import 'notification_service.dart';
 import 'session_manager.dart';
 
 const _periodicTask = 'pdks_periodic_check';
+
+/// iOS arka plan yenileme görevinin kimliği (Info.plist ve AppDelegate'te de geçer)
+const iosPeriodicTask = 'tr.com.onlinepdks.mobile.refresh';
 
 /// WorkManager giriş noktası (ayrı isolate'te çalışır)
 @pragma('vm:entry-point')
@@ -51,9 +55,21 @@ class BackgroundService {
   }
 
   static Future<void> register() async {
-    if (!Platform.isAndroid) return;
+    if (!Platform.isAndroid && !Platform.isIOS) return;
     try {
       await Workmanager().initialize(backgroundDispatcher);
+      if (Platform.isIOS) {
+        // iOS: BGAppRefreshTask. Zamanı sistem belirler; 15 dakika yalnız alt
+        // sınırdır ve çalışma garanti değildir. Kimlik Info.plist'teki
+        // BGTaskSchedulerPermittedIdentifiers ve AppDelegate ile aynı olmalı.
+        await Workmanager().registerPeriodicTask(
+          iosPeriodicTask,
+          iosPeriodicTask,
+          initialDelay: const Duration(minutes: 15),
+          constraints: Constraints(networkType: NetworkType.connected),
+        );
+        return;
+      }
       await Workmanager().registerPeriodicTask(
         _periodicTask,
         _periodicTask,
@@ -67,9 +83,10 @@ class BackgroundService {
   }
 
   static Future<void> cancel() async {
-    if (!Platform.isAndroid) return;
+    if (!Platform.isAndroid && !Platform.isIOS) return;
     try {
-      await Workmanager().cancelByUniqueName(_periodicTask);
+      await Workmanager()
+          .cancelByUniqueName(Platform.isIOS ? iosPeriodicTask : _periodicTask);
     } catch (_) {}
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kSeenPending);
@@ -110,6 +127,11 @@ class BackgroundService {
       }
       await NotificationService.scheduleReminders(
           settings: settings, personnelId: session.personnelId);
+      // Yeni yönetici mesajları (yetki kapalıysa sorulmaz)
+      if (on(ScreenKey.messages)) {
+        await MessageService(settings.prefs, session, api)
+            .sync(notify: settings.messageNotifications);
+      }
     }
     final w = widgetUpdater;
     if (w != null) {

@@ -18,6 +18,7 @@ class NotifPayload {
   static const leave = 'leave';
   static const advance = 'advance';
   static const checkin = 'checkin';
+  static const messages = 'messages';
 }
 
 /// Yerel bildirimler: giriş/çıkış hatırlatıcıları ve talep bildirimleri.
@@ -32,6 +33,7 @@ class NotificationService {
 
   static const _chReminders = 'pdks_reminders';
   static const _chRequests = 'pdks_requests';
+  static const _chMessages = 'pdks_messages';
 
   /// Hatırlatıcı kimlikleri: 1000 + gün*2 + (0 giriş / 1 çıkış), 7 günlük pencere
   static const _reminderBase = 1000;
@@ -99,16 +101,19 @@ class NotificationService {
   }
 
   static NotificationDetails _details(String channel) {
-    final isReminder = channel == _chReminders;
     return NotificationDetails(
       android: AndroidNotificationDetails(
         channel,
-        isReminder
-            ? AppStrings.notifChannelReminders
-            : AppStrings.notifChannelRequests,
-        channelDescription: isReminder
-            ? AppStrings.notifChannelRemindersDesc
-            : AppStrings.notifChannelRequestsDesc,
+        switch (channel) {
+          _chReminders => AppStrings.notifChannelReminders,
+          _chMessages => AppStrings.notifChannelMessages,
+          _ => AppStrings.notifChannelRequests,
+        },
+        channelDescription: switch (channel) {
+          _chReminders => AppStrings.notifChannelRemindersDesc,
+          _chMessages => AppStrings.notifChannelMessagesDesc,
+          _ => AppStrings.notifChannelRequestsDesc,
+        },
         importance: Importance.high,
         priority: Priority.high,
         color: const Color(0xFFFF6D00),
@@ -116,6 +121,23 @@ class NotificationService {
       ),
       iOS: const DarwinNotificationDetails(),
     );
+  }
+
+  /// Yönetici mesajı bildirimi. Mesajın kendisi Mesajlar ekranında durduğu
+  /// için yerel bildirim geçmişine eklenmez.
+  static Future<void> showMessage(
+      {required String title, required String body}) async {
+    await init();
+    try {
+      await _plugin.show(
+          id: _nextId(),
+          title: title,
+          body: body,
+          notificationDetails: _details(_chMessages),
+          payload: NotifPayload.messages);
+    } catch (e) {
+      debugPrint('Bildirim gösterilemedi: $e');
+    }
   }
 
   /// Talep bildirimi göster ve geçmişe ekle

@@ -9,6 +9,7 @@ import '../../widgets/today_card.dart';
 import '../../widgets/notification_bell.dart';
 import '../../models/app_config.dart';
 import '../../widgets/update_banner.dart';
+import '../../widgets/important_message_card.dart';
 import '../../widgets/background_health_card.dart';
 import '../../services/screen_access.dart';
 import '../settings_screen.dart';
@@ -119,6 +120,7 @@ class _PersonelDashboardScreenState extends State<PersonelDashboardScreen> {
     return [
       const UpdateBanner(),
       const BackgroundHealthCard(),
+      if (on(ScreenKey.messages)) const ImportantMessageCard(),
       // ═══ BUGÜN KARTI ═══ (günlük rapora dayanır)
       if (on(ScreenKey.attendanceReport)) ...[
         TodayCard(key: _todayKey),
