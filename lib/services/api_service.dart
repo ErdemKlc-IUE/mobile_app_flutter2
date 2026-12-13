@@ -20,6 +20,7 @@ import '../models/advance_request.dart';
 import '../models/advance_submit_request.dart';
 import '../models/app_config.dart';
 import '../models/mobile_message.dart';
+import '../models/overtime_poll.dart';
 import '../models/approval_request.dart';
 import '../models/check_in_out_request.dart';
 import '../models/check_in_out_response.dart';
@@ -417,6 +418,58 @@ class ApiService {
   Future<SentMessageDetail> getSentMessage(int id) async {
     final resp = await _dio.get(ApiConfig.patronMessage(id));
     return SentMessageDetail.fromJson(_readMap(resp.data));
+  }
+
+  // ══════════ v1.8: FAZLA MESAİ ANKETLERİ ══════════
+
+  /// Personelin anketleri. [all] false ise yalnız cevaplanabilir olanlar.
+  Future<List<OvertimePoll>> getMyPolls(
+      {bool all = false, int page = 1}) async {
+    final resp = await _dio.get(ApiConfig.personelPolls,
+        queryParameters: {'status': all ? 'all' : 'open', 'page': page});
+    return OvertimePoll.listFromJson(resp.data);
+  }
+
+  Future<void> answerPoll(int id, String answer, {String note = ''}) async {
+    await _dio.post(ApiConfig.personelPollResponse(id), data: {
+      'answer': answer,
+      if (note.trim().isNotEmpty) 'note': note.trim(),
+    });
+  }
+
+  Future<AudienceCount> previewPoll(Audience target) async {
+    final resp =
+        await _dio.post(ApiConfig.patronPollsPreview, data: target.toJson());
+    return AudienceCount.fromJson(_readMap(resp.data));
+  }
+
+  Future<AudienceCount> createPoll(PollDraft draft) async {
+    final resp = await _dio.post(ApiConfig.patronPolls, data: draft.toJson());
+    return AudienceCount.fromJson(_readMap(resp.data));
+  }
+
+  /// [open]: true açık, false kapanan anketler
+  Future<List<OvertimePoll>> getPolls(
+      {required bool open, int page = 1}) async {
+    final resp = await _dio.get(ApiConfig.patronPolls,
+        queryParameters: {'status': open ? 'open' : 'closed', 'page': page});
+    return OvertimePoll.listFromJson(resp.data);
+  }
+
+  Future<PollDetail> getPoll(int id) async {
+    final resp = await _dio.get(ApiConfig.patronPoll(id));
+    return PollDetail.fromJson(_readMap(resp.data));
+  }
+
+  /// Yanıtsızlara hatırlatma. Sunucuda anlık bildirim tanımlı değilse
+  /// 503 `PUSH_UNAVAILABLE`, beş dakika dolmadıysa 429 döner.
+  Future<AudienceCount> remindPoll(int id) async {
+    final resp = await _dio.post(ApiConfig.patronPollRemind(id));
+    return AudienceCount.fromJson(_readMap(resp.data));
+  }
+
+  Future<void> closePoll(int id) async {
+    await _dio.post(ApiConfig.patronPollClose(id));
   }
 
   // ══════════ PERSONEL ══════════

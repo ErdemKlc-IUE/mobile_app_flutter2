@@ -68,4 +68,14 @@ class ApiConfig {
   static const String patronMessagesPreview = 'patron/messages/preview';
   static const String patronMessages = 'patron/messages';
   static String patronMessage(int id) => 'patron/messages/$id';
+
+  // v1.8: fazla mesai anketleri
+  static const String personelPolls = 'personel/overtime-polls';
+  static String personelPollResponse(int id) =>
+      'personel/overtime-polls/$id/response';
+  static const String patronPolls = 'patron/overtime-polls';
+  static const String patronPollsPreview = 'patron/overtime-polls/preview';
+  static String patronPoll(int id) => 'patron/overtime-polls/$id';
+  static String patronPollRemind(int id) => 'patron/overtime-polls/$id/remind';
+  static String patronPollClose(int id) => 'patron/overtime-polls/$id/close';
 }

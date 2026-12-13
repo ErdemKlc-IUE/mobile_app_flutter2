@@ -14,6 +14,11 @@ import 'package:online_pdks/screens/login_screen.dart';
 import 'package:online_pdks/models/department.dart';
 import 'package:online_pdks/models/mobile_message.dart';
 import 'package:online_pdks/screens/patron/message_compose_screen.dart';
+import 'package:online_pdks/models/overtime_poll.dart';
+import 'package:online_pdks/screens/patron/poll_detail_screen.dart';
+import 'package:online_pdks/screens/patron/poll_form_screen.dart';
+import 'package:online_pdks/screens/patron/polls_screen.dart';
+import 'package:online_pdks/screens/personel/poll_answer_screen.dart';
 import 'package:online_pdks/screens/patron/sent_messages_screen.dart';
 import 'package:online_pdks/screens/personel/messages_screen.dart';
 import 'package:online_pdks/widgets/audience_picker.dart';
@@ -81,6 +86,10 @@ final Map<String, Widget Function()> _patronScreens = {
             department: 'Üretim',
             status: 'late'),
       ], initial: const Audience(departmentIds: {2}, personnelIds: {102})),
+  'patron-anketler': () => PollsScreen(now: FakeApiService.pollNow),
+  'patron-anket-yeni': () => PollFormScreen(now: FakeApiService.pollNow),
+  'patron-anket-ayrinti': () =>
+      PollDetailScreen(id: 5, now: FakeApiService.pollNow),
   'patron-ayarlar': () => const SettingsScreen(),
   'pil-yardimi': () => const BatteryHelpScreen(androidOverride: true),
   'pil-yardimi-ios': () => const BatteryHelpScreen(androidOverride: false),
@@ -110,6 +119,29 @@ final Map<String, Widget Function()> _personelScreens = {
           priority: 'high',
           createdAt: DateTime(2026, 12, 13, 9, 40),
           expiresAt: DateTime(2026, 12, 20, 18, 0))),
+  'personel-anketler': () => MyPollsScreen(now: FakeApiService.pollNow),
+  'personel-anket-cevap': () => PollAnswerScreen(
+      now: FakeApiService.pollNow,
+      poll: OvertimePoll(
+          id: 5,
+          title: 'Yıl sonu sevkiyatı için fazla mesai',
+          date: DateTime(2026, 12, 14),
+          startTime: '18:00',
+          endTime: '21:00',
+          deadlineAt: DateTime(2026, 12, 14, 16, 0),
+          quota: 12,
+          note: 'Yemek ve servis şirket tarafından karşılanacaktır.')),
+  'personel-anket-cevapli': () => PollAnswerScreen(
+      now: FakeApiService.pollNow,
+      poll: OvertimePoll(
+          id: 4,
+          title: 'Cumartesi sayım mesaisi',
+          date: DateTime(2026, 12, 19),
+          startTime: '09:00',
+          endTime: '14:00',
+          deadlineAt: DateTime(2026, 12, 18, 17, 0),
+          answer: 'yes',
+          responseNote: 'Servisle geleceğim.')),
   'personel-ayarlar': () => const SettingsScreen(),
   'modul-secimi': () => const ModuleSelectionScreen(),
   'giris-personel': () => const LoginScreen(moduleType: 'personel'),

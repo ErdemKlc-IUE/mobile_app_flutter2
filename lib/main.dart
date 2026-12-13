@@ -28,6 +28,8 @@ import 'services/crash_reporter.dart';
 import 'services/device_capabilities.dart';
 import 'services/device_registration.dart';
 import 'services/message_service.dart';
+import 'services/poll_service.dart';
+import 'screens/personel/poll_answer_screen.dart';
 import 'screens/personel/messages_screen.dart';
 import 'services/notification_service.dart';
 import 'services/screen_access.dart';
@@ -46,6 +48,7 @@ late AppSettings appSettings;
 /// Sunucudan gelen uygulama ayarları (ekran yetkileri, süreler, dışa aktarma)
 late AppConfigService appConfig;
 late MessageService messageService;
+late PollService pollService;
 
 /// pubspec.yaml'daki sürüm (ör. "1.1.0")
 String appVersion = '';
@@ -83,13 +86,21 @@ void main() async {
   apiService.onScreenDisabled = () => appConfig.refresh(force: true);
   messageService = MessageService(prefs, sessionManager, apiService,
       screenAllowed: () => MessageService.allowedBy(appConfig.value));
-  // Mesaj yetkisi kapanınca rozet ve kart temizlenir, açılınca yeniden okunur
+  pollService = PollService(prefs, sessionManager, apiService,
+      screenAllowed: () => PollService.allowedBy(appConfig.value));
+  // Yetki kapanınca rozet ve kartlar temizlenir, açılınca yeniden okunur
   var messagesAllowed = MessageService.allowedBy(appConfig.value);
+  var pollsAllowed = PollService.allowedBy(appConfig.value);
   appConfig.current.addListener(() {
     final now = MessageService.allowedBy(appConfig.value);
     if (now != messagesAllowed) {
       messagesAllowed = now;
       messageService.sync();
+    }
+    final polls = PollService.allowedBy(appConfig.value);
+    if (polls != pollsAllowed) {
+      pollsAllowed = polls;
+      pollService.sync();
     }
   });
   checkInGuard = CheckInGuard(prefs,
@@ -176,7 +187,10 @@ Future<void> onSessionStarted({bool waitForConfig = false}) async {
   SharedPreferences.getInstance().then((prefs) => DeviceRegistration.sync(
       prefs, sessionManager, apiService,
       appBuild: appBuild, force: true));
-  refresh.whenComplete(() => messageService.sync());
+  refresh.whenComplete(() {
+    messageService.sync();
+    pollService.sync();
+  });
   if (!sessionManager.isPatron) {
     await NotificationService.scheduleReminders(
         settings: appSettings, personnelId: sessionManager.personnelId);
@@ -186,6 +200,7 @@ Future<void> onSessionStarted({bool waitForConfig = false}) async {
 /// Oturum kapandığında arka plan görevleri ve hatırlatıcılar iptal edilir
 Future<void> onSessionEnded() async {
   messageService.reset();
+  pollService.reset();
   await appConfig.clear();
   await BackgroundService.cancel();
   await NotificationService.cancelAllReminders();
@@ -206,6 +221,11 @@ void handleNotificationPayload(String? payload) {
   final nav = navigatorKey.currentState;
   if (nav == null || !sessionManager.isLoggedIn) return;
   final patron = sessionManager.isPatron;
+  final poll = NotifPayload.parsePoll(payload);
+  if (poll != null) {
+    if (!patron) openPollFromNotification(nav, poll.$1, poll.$2);
+    return;
+  }
   switch (payload) {
     case NotifPayload.approvals:
       if (patron) {
@@ -230,6 +250,40 @@ void handleNotificationPayload(String? payload) {
     default:
       break; // hatırlatıcı: ana ekran zaten açık
   }
+}
+
+/// Anket bildirimine (ya da "Katılacağım / Katılamayacağım" düğmesine)
+/// dokunuldu. Düğmeyle gelindiyse cevap hemen gönderilir ve sonuç gösterilir;
+/// gönderilemezse ya da düğme yoksa cevap ekranı açılır.
+Future<void> openPollFromNotification(
+    NavigatorState nav, int pollId, String? answer) async {
+  if (!ScreenAccess.allowed(ScreenKey.overtimePolls)) {
+    ScreenAccess.open(
+        nav.context, ScreenKey.overtimePolls, (_) => const MyPollsScreen());
+    return;
+  }
+  final poll = await pollService.find(pollId);
+  if (!nav.mounted) return;
+  if (poll == null) {
+    // Anket kapanmış ya da okunamadı: liste açılır
+    nav.push(MaterialPageRoute(builder: (_) => const MyPollsScreen()));
+    return;
+  }
+  if (answer != null && poll.answer != answer) {
+    try {
+      await pollService.answer(poll, answer, note: poll.responseNote);
+      if (!nav.mounted) return;
+      ScaffoldMessenger.of(nav.context).showSnackBar(SnackBar(
+          content: Text(AppStrings.pollAnswerSaved(pollAnswerLabel(answer))),
+          backgroundColor: AppColors.statusSuccess));
+      return;
+    } catch (_) {
+      if (!nav.mounted) return;
+    }
+  }
+  final current = await pollService.find(pollId) ?? poll;
+  if (!nav.mounted) return;
+  nav.push(MaterialPageRoute(builder: (_) => PollAnswerScreen(poll: current)));
 }
 
 /// Uygulama kökü: tema, dil, biyometrik kilit ve çevrimdışı bandı burada yönetilir.
@@ -273,7 +327,10 @@ class OnlinePDKSAppState extends State<OnlinePDKSApp>
       // geldiğinde kontrol turu çalışır (yeni mesaj bildirimi dahil).
       final check =
           Platform.isIOS ? BackgroundService.runOnce() : Future<void>.value();
-      check.whenComplete(() => messageService.sync());
+      check.whenComplete(() {
+        messageService.sync();
+        pollService.sync();
+      });
       if (sessionManager.isLoggedIn) {
         DeviceRegistration.sync(appSettings.prefs, sessionManager, apiService,
             appBuild: appBuild);

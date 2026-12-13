@@ -19,6 +19,20 @@ class NotifPayload {
   static const advance = 'advance';
   static const checkin = 'checkin';
   static const messages = 'messages';
+
+  /// Anket bildirimi: `poll:ID`; eylem düğmesiyle `poll:ID#yes` / `poll:ID#no`
+  static const pollPrefix = 'poll:';
+  static String poll(int id) => '$pollPrefix$id';
+
+  /// (anket kimliği, düğme cevabı) — anket bildirimi değilse null
+  static (int, String?)? parsePoll(String? payload) {
+    if (payload == null || !payload.startsWith(pollPrefix)) return null;
+    final parts = payload.substring(pollPrefix.length).split('#');
+    final id = int.tryParse(parts.first);
+    if (id == null || id <= 0) return null;
+    final answer = parts.length > 1 ? parts[1] : null;
+    return (id, answer == 'yes' || answer == 'no' ? answer : null);
+  }
 }
 
 /// Yerel bildirimler: giriş/çıkış hatırlatıcıları ve talep bildirimleri.
@@ -34,6 +48,7 @@ class NotificationService {
   static const _chReminders = 'pdks_reminders';
   static const _chRequests = 'pdks_requests';
   static const _chMessages = 'pdks_messages';
+  static const _chPolls = 'pdks_overtime_polls';
 
   /// Hatırlatıcı kimlikleri: 1000 + gün*2 + (0 giriş / 1 çıkış), 7 günlük pencere
   static const _reminderBase = 1000;
@@ -61,7 +76,7 @@ class NotificationService {
             requestSoundPermission: false,
           ),
         ),
-        onDidReceiveNotificationResponse: (r) => onTap?.call(r.payload),
+        onDidReceiveNotificationResponse: (r) => onTap?.call(_payloadOf(r)),
       );
       _ready = true;
     } catch (e) {
@@ -69,12 +84,21 @@ class NotificationService {
     }
   }
 
+  /// Eylem düğmesine basıldıysa düğme kimliği payload'a eklenir
+  static String? _payloadOf(NotificationResponse r) {
+    final action = r.actionId;
+    return action == null || action.isEmpty || r.payload == null
+        ? r.payload
+        : '${r.payload}#$action';
+  }
+
   /// Uygulama bir bildirime dokunularak açıldıysa payload'ı döndürür
   static Future<String?> launchPayload() async {
     try {
       final d = await _plugin.getNotificationAppLaunchDetails();
       if (d?.didNotificationLaunchApp ?? false) {
-        return d!.notificationResponse?.payload;
+        final r = d!.notificationResponse;
+        return r == null ? null : _payloadOf(r);
       }
     } catch (_) {}
     return null;
@@ -135,6 +159,46 @@ class NotificationService {
           body: body,
           notificationDetails: _details(_chMessages),
           payload: NotifPayload.messages);
+    } catch (e) {
+      debugPrint('Bildirim gösterilemedi: $e');
+    }
+  }
+
+  /// Fazla mesai anketi bildirimi. Android'de "Katılacağım / Katılamayacağım"
+  /// düğmeleri vardır; düğme uygulamayı açar ve cevabı gönderir.
+  static Future<void> showPoll(
+      {required int pollId,
+      required String title,
+      required String body,
+      bool withActions = true}) async {
+    await init();
+    try {
+      await _plugin.show(
+          // Aynı anketin bildirimi (ilk bildirim / hatırlatma) üst üste binsin
+          id: 200000 + pollId % 100000,
+          title: title,
+          body: body,
+          notificationDetails: NotificationDetails(
+            android: AndroidNotificationDetails(
+              _chPolls,
+              AppStrings.notifChannelPolls,
+              channelDescription: AppStrings.notifChannelPollsDesc,
+              importance: Importance.high,
+              priority: Priority.high,
+              color: const Color(0xFFFF6D00),
+              icon: '@drawable/ic_stat_notify',
+              actions: withActions
+                  ? [
+                      AndroidNotificationAction('yes', AppStrings.pollYes,
+                          showsUserInterface: true, cancelNotification: true),
+                      AndroidNotificationAction('no', AppStrings.pollNo,
+                          showsUserInterface: true, cancelNotification: true),
+                    ]
+                  : null,
+            ),
+            iOS: const DarwinNotificationDetails(),
+          ),
+          payload: NotifPayload.poll(pollId));
     } catch (e) {
       debugPrint('Bildirim gösterilemedi: $e');
     }

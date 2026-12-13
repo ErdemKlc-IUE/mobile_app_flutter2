@@ -10,6 +10,8 @@ import '../../widgets/notification_bell.dart';
 import '../../models/app_config.dart';
 import '../../widgets/update_banner.dart';
 import '../../widgets/important_message_card.dart';
+import '../../widgets/open_poll_card.dart';
+import 'poll_answer_screen.dart';
 import '../../widgets/background_health_card.dart';
 import '../../services/screen_access.dart';
 import '../settings_screen.dart';
@@ -121,6 +123,7 @@ class _PersonelDashboardScreenState extends State<PersonelDashboardScreen> {
       const UpdateBanner(),
       const BackgroundHealthCard(),
       if (on(ScreenKey.messages)) const ImportantMessageCard(),
+      if (on(ScreenKey.overtimePolls)) const OpenPollCards(),
       // ═══ BUGÜN KARTI ═══ (günlük rapora dayanır)
       if (on(ScreenKey.attendanceReport)) ...[
         TodayCard(key: _todayKey),
@@ -185,6 +188,14 @@ class _PersonelDashboardScreenState extends State<PersonelDashboardScreen> {
           subtitle: AppStrings.menuOvertimeSub,
           onTap: () => ScreenAccess.open(context, ScreenKey.monthlyOvertime,
               (_) => const MonthlyOvertimeScreen()),
+        ),
+      if (config.fromServer && on(ScreenKey.overtimePolls))
+        MenuCard(
+          accentColor: AppColors.statusInfo,
+          title: AppStrings.titleMyPolls,
+          subtitle: AppStrings.myPollsSubtitle,
+          onTap: () => ScreenAccess.open(
+              context, ScreenKey.overtimePolls, (_) => const MyPollsScreen()),
         ),
       const SizedBox(height: AppDimens.spacingLg),
     ];

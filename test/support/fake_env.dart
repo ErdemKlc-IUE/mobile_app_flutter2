@@ -27,6 +27,8 @@ import 'package:online_pdks/models/leave_request.dart';
 import 'package:online_pdks/models/mobile_message.dart';
 import 'package:online_pdks/models/monthly_overtime.dart';
 import 'package:online_pdks/services/message_service.dart';
+import 'package:online_pdks/models/overtime_poll.dart';
+import 'package:online_pdks/services/poll_service.dart';
 import 'package:online_pdks/models/personnel_info.dart';
 import 'package:online_pdks/services/api_service.dart';
 import 'package:online_pdks/services/app_settings.dart';
@@ -232,6 +234,204 @@ class FakeApiService extends ApiService {
           },
         ],
       });
+
+  // ── v1.8: fazla mesai anketleri ──
+
+  /// Testlerde "şimdi" (anket tarihleri buna göre kurulur)
+  static final pollNow = DateTime(2026, 12, 14, 10, 0);
+
+  /// Personele gönderilmiş anketler
+  List<OvertimePoll> polls = [
+    OvertimePoll(
+        id: 5,
+        title: 'Yıl sonu sevkiyatı için fazla mesai',
+        date: DateTime(2026, 12, 14),
+        startTime: '18:00',
+        endTime: '21:00',
+        deadlineAt: DateTime(2026, 12, 14, 16, 0),
+        quota: 12,
+        note: 'Yemek ve servis şirket tarafından karşılanacaktır.'),
+    OvertimePoll(
+        id: 4,
+        title: 'Cumartesi sayım mesaisi',
+        date: DateTime(2026, 12, 19),
+        startTime: '09:00',
+        endTime: '14:00',
+        deadlineAt: DateTime(2026, 12, 18, 17, 0),
+        answer: 'yes',
+        responseNote: 'Servisle geleceğim.',
+        answeredAt: DateTime(2026, 12, 13, 11, 20)),
+    OvertimePoll(
+        id: 2,
+        title: 'Kasım ayı sevkiyat mesaisi',
+        date: DateTime(2026, 11, 27),
+        startTime: '18:00',
+        endTime: '20:00',
+        deadlineAt: DateTime(2026, 11, 27, 15, 0),
+        isOpenOnServer: false,
+        answer: 'no'),
+  ];
+  bool pollsOffline = false;
+  final List<(int, String, String)> pollAnswers = [];
+  final List<Map<String, dynamic>> pollCreates = [];
+
+  /// true: hatırlatma 503 PUSH_UNAVAILABLE döner (FCM tanımlı değil)
+  bool pushUnavailable = true;
+
+  @override
+  Future<List<OvertimePoll>> getMyPolls(
+      {bool all = false, int page = 1}) async {
+    if (config == null) throw _notFound('personel/overtime-polls');
+    if (pollsOffline) throw _offline('personel/overtime-polls');
+    if (page > 1) return [];
+    return all ? [...polls] : polls.where((p) => p.isOpenOnServer).toList();
+  }
+
+  @override
+  Future<void> answerPoll(int id, String answer, {String note = ''}) async {
+    if (pollsOffline) throw _offline('response');
+    final p = polls.where((p) => p.id == id).firstOrNull;
+    if (p == null) throw _notFound('response');
+    if (!p.isOpenOnServer) {
+      throw DioException(
+          requestOptions: RequestOptions(path: 'response'),
+          response: Response(
+              requestOptions: RequestOptions(path: 'response'),
+              statusCode: 409,
+              data: {
+                'code': 'POLL_CLOSED',
+                'message': 'Anket cevaplamaya kapandı.'
+              }),
+          type: DioExceptionType.badResponse);
+    }
+    pollAnswers.add((id, answer, note));
+    polls = [
+      for (final x in polls)
+        x.id == id ? x.answered(answer, note, DateTime.now()) : x
+    ];
+  }
+
+  @override
+  Future<AudienceCount> previewPoll(Audience target) => previewMessage(target);
+
+  @override
+  Future<AudienceCount> createPoll(PollDraft draft) async {
+    pollCreates.add(draft.toJson());
+    return previewMessage(draft.target);
+  }
+
+  @override
+  Future<List<OvertimePoll>> getPolls(
+      {required bool open, int page = 1}) async {
+    if (config == null) throw _notFound('patron/overtime-polls');
+    if (page > 1) return [];
+    return open
+        ? [
+            OvertimePoll(
+                id: 5,
+                title: 'Yıl sonu sevkiyatı için fazla mesai',
+                date: DateTime(2026, 12, 14),
+                startTime: '18:00',
+                endTime: '21:00',
+                deadlineAt: DateTime(2026, 12, 14, 16, 0),
+                quota: 12,
+                yesCount: 7,
+                noCount: 3,
+                unansweredCount: 14),
+          ]
+        : [
+            OvertimePoll(
+                id: 2,
+                title: 'Kasım ayı sevkiyat mesaisi',
+                date: DateTime(2026, 11, 27),
+                startTime: '18:00',
+                endTime: '20:00',
+                deadlineAt: DateTime(2026, 11, 27, 15, 0),
+                isOpenOnServer: false,
+                yesCount: 9,
+                noCount: 4,
+                unansweredCount: 2),
+          ];
+  }
+
+  /// Ayrıntıda dönecek anket açık mı (kapanan anket: gerçekleşen çıkışlar dolu)
+  bool pollDetailOpen = true;
+
+  @override
+  Future<PollDetail> getPoll(int id) async => PollDetail.fromJson({
+        'poll': {
+          'id': id,
+          'title': 'Yıl sonu sevkiyatı için fazla mesai',
+          'date': pollDetailOpen ? '2026-12-14' : '2026-11-27',
+          'start_time': '18:00',
+          'end_time': '21:00',
+          'deadline_at': pollDetailOpen
+              ? '2026-12-14T13:00:00+00:00'
+              : '2026-11-27T12:00:00+00:00',
+          'quota': 3,
+          'note': 'Yemek ve servis şirket tarafından karşılanacaktır.',
+          'status': pollDetailOpen ? 'open' : 'closed',
+        },
+        'yes_count': 2,
+        'no_count': 1,
+        'unanswered_count': 1,
+        'recipients': [
+          {
+            'personnel_id': 101,
+            'personnel_name': 'İsmail Çelik',
+            'answer': 'yes',
+            'note': 'Servisle geleceğim.',
+            'answered_at': '2026-12-13T08:20:00+00:00',
+            'changed_count': 1,
+            'actual_check_out': pollDetailOpen ? null : '2026-11-27T21:04:00',
+            'stayed': pollDetailOpen ? null : true,
+            'mismatch': null,
+          },
+          {
+            'personnel_id': 102,
+            'personnel_name': 'Şule Öztürk',
+            'answer': 'yes',
+            'note': null,
+            'answered_at': '2026-12-13T09:05:00+00:00',
+            'changed_count': 0,
+            'actual_check_out': pollDetailOpen ? null : '2026-11-27T18:10:00',
+            'stayed': pollDetailOpen ? null : false,
+            'mismatch': pollDetailOpen ? null : 'yes_left_early',
+          },
+          {
+            'personnel_id': 103,
+            'personnel_name': 'Çağrı Yıldırım',
+            'answer': 'no',
+            'note': 'Çocuğumu okuldan alacağım.',
+            'answered_at': '2026-12-13T09:40:00+00:00',
+            'changed_count': 0,
+          },
+          {
+            'personnel_id': 104,
+            'personnel_name': 'Gökhan Işık',
+            'answer': null
+          },
+        ],
+      });
+
+  @override
+  Future<AudienceCount> remindPoll(int id) async {
+    if (pushUnavailable) {
+      throw DioException(
+          requestOptions: RequestOptions(path: 'remind'),
+          response: Response(
+              requestOptions: RequestOptions(path: 'remind'),
+              statusCode: 503,
+              data: {'code': 'PUSH_UNAVAILABLE'}),
+          type: DioExceptionType.badResponse);
+    }
+    return const AudienceCount(recipientCount: 1, noPushCount: 0);
+  }
+
+  @override
+  Future<void> closePoll(int id) async {
+    pollDetailOpen = false;
+  }
 
   @override
   Future<void> registerDevice(Map<String, dynamic> body) async {
@@ -464,9 +664,14 @@ Future<void> setUpFakeApp(
       screenAllowed: () => MessageService.allowedBy(app.appConfig.value),
       notifier: (_, __) async {});
   await app.messageService.sync();
+  app.pollService = PollService(prefs, app.sessionManager, api,
+      screenAllowed: () => PollService.allowedBy(app.appConfig.value),
+      notifier: (_, __, ___) async {},
+      now: () => FakeApiService.pollNow);
+  await app.pollService.sync();
   app.appSettings = await AppSettings.load();
-  app.appVersion = '1.7.0';
-  app.appBuild = 13;
+  app.appVersion = '1.8.0';
+  app.appBuild = 14;
   DeviceCapabilities.current = const DeviceCapabilities();
   AppStrings.isEnglish = false;
   _mockPlatformChannels();

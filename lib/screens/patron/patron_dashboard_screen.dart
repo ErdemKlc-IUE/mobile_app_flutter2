@@ -19,6 +19,7 @@ import 'late_early_list_screen.dart';
 import 'leave_calendar_screen.dart';
 import 'screen_policy_screen.dart';
 import 'sent_messages_screen.dart';
+import 'polls_screen.dart';
 import '../../services/device_registration.dart';
 import '../../models/app_config.dart';
 import '../../widgets/update_banner.dart';
@@ -263,6 +264,21 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
                               context,
                               MaterialPageRoute(
                                   builder: (_) => const SentMessagesScreen())),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+                // ═══ Fazla mesai anketleri (sunucu destekliyorsa) ═══
+                ValueListenableBuilder<AppConfig>(
+                  valueListenable: appConfig.current,
+                  builder: (context, config, _) => config.fromServer
+                      ? MenuCard(
+                          accentColor: AppColors.statusWarning,
+                          title: AppStrings.titlePolls,
+                          subtitle: AppStrings.pollsSubtitle,
+                          onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => const PollsScreen())),
                         )
                       : const SizedBox.shrink(),
                 ),

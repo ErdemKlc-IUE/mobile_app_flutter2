@@ -13,6 +13,7 @@ import 'api_service.dart';
 import 'app_config_service.dart';
 import 'app_settings.dart';
 import 'message_service.dart';
+import 'poll_service.dart';
 import 'notification_service.dart';
 import 'session_manager.dart';
 
@@ -130,6 +131,11 @@ class BackgroundService {
       // Yeni yönetici mesajları (yetki kapalıysa sorulmaz)
       if (on(ScreenKey.messages)) {
         await MessageService(settings.prefs, session, api)
+            .sync(notify: settings.messageNotifications);
+      }
+      // Yeni fazla mesai anketleri ve son saat hatırlatması
+      if (on(ScreenKey.overtimePolls)) {
+        await PollService(settings.prefs, session, api)
             .sync(notify: settings.messageNotifications);
       }
     }

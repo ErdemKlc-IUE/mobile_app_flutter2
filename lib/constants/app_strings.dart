@@ -1033,4 +1033,132 @@ class AppStrings {
             'Lütfen uygun olduğunuzda yöneticinize uğrayın.'
           ),
         ];
+
+  // ── v1.8: fazla mesai anketleri ──
+  static String get notifChannelPolls =>
+      _t('Fazla mesai anketleri', 'Overtime polls');
+  static String get notifChannelPollsDesc => _t(
+      'Fazla mesai katılım anketleri ve hatırlatmaları',
+      'Overtime attendance polls and reminders');
+  static String get pollYes => _t('Katılacağım', 'I will attend');
+  static String get pollNo => _t('Katılamayacağım', 'I cannot attend');
+  static String get pollNotifTitle => _t('Fazla mesai anketi', 'Overtime poll');
+  static String get pollReminderTitle => _t(
+      'Fazla mesai anketi: cevabınız bekleniyor',
+      'Overtime poll: your answer is needed');
+  static String pollReminderBody(String title, String hm) =>
+      _t('$title · Son cevap saati $hm', '$title · Answer by $hm');
+
+  static String get titlePolls => _t('Fazla Mesai Anketleri', 'Overtime Polls');
+  static String get pollsSubtitle => _t(
+      'Fazla mesaiye kimlerin kalacağını sorun, cevapları izleyin',
+      'Ask who can stay for overtime and track the answers');
+  static String get titleMyPolls => _t('Mesai Anketleri', 'Overtime Polls');
+  static String get myPollsSubtitle => _t(
+      'Fazla mesai katılım anketleri ve cevaplarınız',
+      'Overtime attendance polls and your answers');
+  static String get titlePollAnswer =>
+      _t('Fazla Mesai Anketi', 'Overtime Poll');
+  static String get titleNewPoll => _t('Yeni Anket', 'New Poll');
+  static String get btnNewPoll => _t('Yeni anket', 'New poll');
+  static String get titlePollDetail => _t('Anket Ayrıntısı', 'Poll Details');
+  static String get pollTabOpen => _t('Açık', 'Open');
+  static String get pollTabClosed => _t('Kapanan', 'Closed');
+  static String get pollEmptyOpen =>
+      _t('Açık anket yok.', 'There are no open polls.');
+  static String get pollEmptyClosed =>
+      _t('Kapanan anket yok.', 'There are no closed polls.');
+  static String get pollEmptyMine =>
+      _t('Size gönderilmiş anket yok.', 'No polls have been sent to you.');
+  static String get pollNotSupported => _t(
+      'Sunucunuz anket özelliğini henüz desteklemiyor.',
+      'Your server does not support polls yet.');
+  static String get pollWhen => _t('Mesai', 'Overtime');
+  static String get pollDeadline => _t('Son cevap', 'Answer by');
+  static String pollTimeLeft(String d) => _t('$d kaldı', '$d left');
+  static String get pollClosed => _t('Kapandı', 'Closed');
+  static String get pollAwaiting =>
+      _t('Cevap bekleniyor', 'Awaiting your answer');
+  static String get pollNoAnswer => _t('Cevap yok', 'No answer');
+  static String get pollYourAnswer => _t('Cevabınız', 'Your answer');
+  static String get pollQuota => _t('Kontenjan', 'Quota');
+  static String get pollNoteOptional =>
+      _t('Not (isteğe bağlı)', 'Note (optional)');
+  static String get pollChangeHint => _t(
+      'Son cevap saatine kadar cevabınızı değiştirebilirsiniz.',
+      'You can change your answer until the deadline.');
+  static String pollAnswerSaved(String a) =>
+      _t('Cevabınız kaydedildi: $a', 'Your answer was saved: $a');
+  static String get pollClosedMessage =>
+      _t('Anket cevaplamaya kapandı.', 'The poll is closed for answers.');
+  static String get pollCardTitle => _t('Fazla mesai anketi', 'Overtime poll');
+  static String get pollFieldTitle => _t('Başlık', 'Title');
+  static String get pollFieldDate => _t('Mesai günü', 'Overtime day');
+  static String get pollFieldStart => _t('Başlangıç', 'Start');
+  static String get pollFieldEnd => _t('Bitiş', 'End');
+  static String get pollFieldDeadline =>
+      _t('Son cevap zamanı', 'Answer deadline');
+  static String get pollFieldQuota =>
+      _t('Kontenjan (isteğe bağlı)', 'Quota (optional)');
+  static String get pollFieldNote =>
+      _t('Açıklama (isteğe bağlı)', 'Description (optional)');
+  static String get pollErrTitle => _t('Başlık yazın', 'Enter a title');
+  static String get pollErrTime => _t('Başlangıç ve bitiş saati aynı olamaz',
+      'Start and end time cannot be the same');
+  static String get pollErrDeadlinePast => _t(
+      'Son cevap zamanı gelecekte olmalı',
+      'The answer deadline must be in the future');
+  static String get pollErrDeadlineAfterStart => _t(
+      'Son cevap zamanı mesai başlangıcından sonra olamaz',
+      'The answer deadline cannot be after the overtime starts');
+  static String get pollErrQuota =>
+      _t('Kontenjan en az 1 olmalı', 'Quota must be at least 1');
+  static String get pollShortDeadline => _t(
+      'Son cevap zamanına 1 saatten az var. Bildirim gecikebileceği için bazı personel anketi zamanında göremeyebilir.',
+      'The deadline is less than 1 hour away. Because notifications can be delayed, some staff may not see the poll in time.');
+  static String get pollCreateConfirmTitle =>
+      _t('Anket gönderilsin mi?', 'Send this poll?');
+  static String pollCreateConfirm(int n) => _t(
+      'Anket $n kişiye gönderilecek.', 'The poll will be sent to $n people.');
+  static String pollCreated(int n) =>
+      _t('Anket $n kişiye gönderildi', 'Poll sent to $n people');
+  static String pollCounts(int yes, int no, int none) => _t(
+      'Katılacak $yes · Katılamayacak $no · Yanıtsız $none',
+      'Attending $yes · Not attending $no · No answer $none');
+  static String get pollStatYes => _t('Katılacak', 'Attending');
+  static String get pollStatNo => _t('Katılamayacak', 'Not attending');
+  static String get pollStatNone => _t('Yanıtsız', 'No answer');
+  static String get pollFilterMismatch => _t('Uyuşmazlık', 'Mismatch');
+  static String pollQuotaOf(int yes, int quota) =>
+      _t('Kontenjan: $yes / $quota', 'Quota: $yes / $quota');
+  static String get pollQuotaFull => _t('Kontenjan doldu', 'Quota reached');
+  static String get pollClose => _t('Anketi kapat', 'Close poll');
+  static String get pollCloseConfirm => _t(
+      'Anket kapatılırsa personel cevap veremez ve cevabını değiştiremez. Bu işlem geri alınamaz.',
+      'Once closed, staff can no longer answer or change their answer. This cannot be undone.');
+  static String get pollClosedDone => _t('Anket kapatıldı', 'Poll closed');
+  static String get pollRemind =>
+      _t('Yanıtsızlara hatırlat', 'Remind unanswered');
+  static String pollReminded(int n) =>
+      _t('$n kişiye hatırlatma gönderildi', 'Reminder sent to $n people');
+  static String get pollRemindUnavailable => _t(
+      'Sunucuda anlık bildirim tanımlı değil. Yanıtsız personele uygulama, son cevap saatine 1 saat kala kendiliğinden hatırlatır.',
+      'Push notifications are not configured on the server. The app reminds unanswered staff by itself 1 hour before the deadline.');
+  static String pollActualOut(String hm) => _t('Çıkış: $hm', 'Left at: $hm');
+  static String get pollMismatchYesLeft =>
+      _t('Katılacağım dedi, erken çıktı', 'Said yes, left early');
+  static String get pollMismatchNoStayed =>
+      _t('Katılamayacağım dedi, kaldı', 'Said no, stayed');
+  static String get pollStayed => _t('Kaldı', 'Stayed');
+  static String get pollColAnswer => _t('Cevap', 'Answer');
+  static String get pollColNote => _t('Not', 'Note');
+  static String get pollColAnsweredAt => _t('Cevap zamanı', 'Answered at');
+  static String get pollColActualOut =>
+      _t('Gerçekleşen çıkış', 'Actual check-out');
+  static String get pollColMismatch => _t('Uyuşmazlık', 'Mismatch');
+  static String get pollDelayNote => _t(
+      'Anket bildirimi Android\'de yaklaşık 15 dakika içinde, iPhone\'da uygulama açıldığında ulaşır. Son cevap zamanını buna göre seçin.',
+      'The poll notification arrives within about 15 minutes on Android and when the app is opened on iPhone. Choose the deadline accordingly.');
+  static String pollChanged(int n) =>
+      _t('$n kez değiştirdi', 'changed $n times');
 }
