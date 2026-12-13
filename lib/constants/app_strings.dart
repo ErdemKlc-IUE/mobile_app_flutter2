@@ -759,4 +759,70 @@ class AppStrings {
     }
     return null;
   }
+
+  // Ekran yetkileri (patron)
+  static String get titleScreenPolicy =>
+      _t('Personel Yetkileri', 'Personnel Permissions');
+  static String get screenPolicySubtitle => _t(
+      'Personelin göreceği ekranlar ve rapor dışa aktarma',
+      'Screens personnel can see and report export');
+  static String get scopeCompany => _t('Tüm şirket', 'Whole company');
+  static String get scopeDepartment => _t('Departman', 'Department');
+  static String get scopePersonnel => _t('Personel', 'Person');
+  static String get selectDepartment =>
+      _t('Departman seçin', 'Select a department');
+  static String get selectPersonnel => _t('Personel seçin', 'Select a person');
+  static String get policySectionScreens => _t('Ekranlar', 'Screens');
+  static String get policySectionExport =>
+      _t('Rapor dışa aktarma', 'Report export');
+  static String get policyKeyQr => _t('QR ile giriş/çıkış', 'QR check-in/out');
+  static String get policyKeyLocation =>
+      _t('Konum ile giriş/çıkış', 'Location check-in/out');
+  static String get policyKeyExportPdf => _t('PDF olarak', 'As PDF');
+  static String get policyKeyExportExcel => _t('Excel olarak', 'As Excel');
+  static String get policyKeyMessages => _t('Mesajlar', 'Messages');
+  static String get policyKeyPolls =>
+      _t('Fazla mesai anketleri', 'Overtime polls');
+  static String get sourceDefault => _t('Varsayılan', 'Default');
+  static String get sourceCompany => _t('Şirket ayarı', 'Company setting');
+  static String get sourceDepartment =>
+      _t('Departman ayarı', 'Department setting');
+  static String get sourceOwnDepartment =>
+      _t('Bu departmana özel', 'Set for this department');
+  static String get sourceOwnPersonnel =>
+      _t('Bu kişiye özel', 'Set for this person');
+  static String get policyResetKey => _t('Varsayılana dön', 'Reset');
+  static String get policySaveTitle =>
+      _t('Değişiklikler kaydedilsin mi?', 'Save changes?');
+  static String get policyDiscardTitle =>
+      _t('Kaydedilmemiş değişiklikler', 'Unsaved changes');
+  static String get policyDiscardMessage => _t(
+      'Yaptığınız değişiklikler kaydedilmedi. Vazgeçilsin mi?',
+      'Your changes have not been saved. Discard them?');
+  static String get btnDiscard => _t('Vazgeç', 'Discard');
+  static String get btnSave => _t('Kaydet', 'Save');
+  static String get policyOn => _t('Açık', 'On');
+  static String get policyOff => _t('Kapalı', 'Off');
+  static String get policyNotSupported => _t(
+      'Bu özellik firmanızın sunucusunda henüz etkin değil.',
+      'This feature is not enabled on your company server yet.');
+  static String get policyNote => _t(
+      'Kişiye özel ayar departman ayarından, departman ayarı şirket ayarından önce gelir.',
+      'A person setting overrides the department setting, which overrides the company setting.');
+  static String get profilePermissions =>
+      _t('Ekran yetkileri', 'Screen permissions');
+  static String get profilePermissionsSubtitle => _t(
+      'Bu kişinin uygulamada görebildiği ekranlar',
+      'Screens this person can see in the app');
+  static String policySaved(int n) => _t(
+      'Kaydedildi. $n personelin yetkisi değişti.',
+      'Saved. Permissions changed for $n people.');
+  static String policyScopeLabel(String scope, String? name) =>
+      name == null ? scope : '$scope: $name';
+  static String policyChangeLine(String label, String value) =>
+      '$label → $value';
+  static String policyResetLine(String label, String value) =>
+      _t('$label → varsayılana dön ($value)', '$label → reset ($value)');
+
+  static String get btnEdit => _t('Düzenle', 'Edit');
 }

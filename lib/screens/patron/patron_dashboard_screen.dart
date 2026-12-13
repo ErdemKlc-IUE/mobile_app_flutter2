@@ -17,6 +17,8 @@ import 'approval_list_screen.dart';
 import 'personnel_detail_screen.dart';
 import 'late_early_list_screen.dart';
 import 'leave_calendar_screen.dart';
+import 'screen_policy_screen.dart';
+import '../../models/app_config.dart';
 import 'pending_requests_screen.dart';
 
 /// activity_patron_dashboard.xml birebir karşılığı
@@ -242,6 +244,21 @@ class _PatronDashboardScreenState extends State<PatronDashboardScreen> {
                       context,
                       MaterialPageRoute(
                           builder: (_) => const LeaveCalendarScreen())),
+                ),
+                // ═══ Personel yetkileri (sunucu destekliyorsa) ═══
+                ValueListenableBuilder<AppConfig>(
+                  valueListenable: appConfig.current,
+                  builder: (context, config, _) => config.fromServer
+                      ? MenuCard(
+                          accentColor: AppColors.primary,
+                          title: AppStrings.titleScreenPolicy,
+                          subtitle: AppStrings.screenPolicySubtitle,
+                          onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => const ScreenPolicyScreen())),
+                        )
+                      : const SizedBox.shrink(),
                 ),
                 const SizedBox(height: AppDimens.spacingLg),
               ]),

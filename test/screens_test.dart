@@ -18,6 +18,8 @@ import 'package:online_pdks/screens/patron/patron_dashboard_screen.dart';
 import 'package:online_pdks/screens/patron/pending_requests_screen.dart';
 import 'package:online_pdks/screens/patron/personnel_detail_screen.dart';
 import 'package:online_pdks/screens/patron/personnel_profile_screen.dart';
+import 'package:online_pdks/screens/patron/screen_policy_screen.dart';
+import 'package:online_pdks/models/app_config.dart';
 import 'package:online_pdks/screens/personel/advance_request_screen.dart';
 import 'package:online_pdks/screens/personel/attendance_report_screen.dart';
 import 'package:online_pdks/screens/personel/leave_request_screen.dart';
@@ -47,6 +49,8 @@ final Map<String, Widget Function()> _patronScreens = {
   'patron-onay-izin': () => const ApprovalListScreen(type: 'leave'),
   'patron-izin-takvimi': () => const LeaveCalendarScreen(),
   'patron-gec-erken': () => const LateEarlyListScreen(),
+  'patron-yetkiler': () => const ScreenPolicyScreen(),
+  'patron-yetkiler-kisi': () => ScreenPolicyScreen(initialPerson: _person),
   'patron-ayarlar': () => const SettingsScreen(),
   'patron-bildirim-gecmisi': () => const NotificationHistoryScreen(),
 };
@@ -63,10 +67,11 @@ final Map<String, Widget Function()> _personelScreens = {
   'giris-patron': () => const LoginScreen(moduleType: 'patron'),
 };
 
-void _group(String name, bool patron, Map<String, Widget Function()> screens) {
+void _group(String name, bool patron, Map<String, Widget Function()> screens,
+    {AppConfig? config = const AppConfig(fromServer: true)}) {
   group(name, () {
     setUp(() async {
-      await setUpFakeApp(patron: patron);
+      await setUpFakeApp(patron: patron, config: config);
       await loadRealFonts();
     });
 
@@ -121,6 +126,26 @@ final Map<String, void Function(BuildContext)> _dialogs = {
 void main() {
   _group('patron', true, _patronScreens);
   _group('personel', false, _personelScreens);
+
+  // Yönetici bazı ekranları kapatmış
+  _group('personel-kisitli', false,
+      {'personel-ana-kisitli': () => const PersonelDashboardScreen()},
+      config: const AppConfig(fromServer: true, screens: {
+        ScreenKey.qrCheckin: false,
+        ScreenKey.advanceRequest: false,
+        ScreenKey.monthlyOvertime: false,
+      }));
+  _group('personel-giris-kapali', false,
+      {'personel-ana-giris-kapali': () => const PersonelDashboardScreen()},
+      config: const AppConfig(fromServer: true, screens: {
+        ScreenKey.qrCheckin: false,
+        ScreenKey.locationCheckin: false,
+        ScreenKey.attendanceReport: false,
+      }));
+  // Sunucuda yeni uç noktalar yok: yeni kartlar görünmez
+  _group('eski-sunucu', true,
+      {'patron-ana-eski-sunucu': () => const PatronDashboardScreen()},
+      config: null);
 
   group('diyaloglar', () {
     setUp(() async {

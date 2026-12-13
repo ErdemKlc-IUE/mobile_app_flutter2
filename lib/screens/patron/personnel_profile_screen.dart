@@ -1,28 +1,69 @@
 import 'package:flutter/material.dart';
 
 import '../../constants/app_strings.dart';
-import '../../utils/tr_text.dart';
 import '../../constants/app_theme.dart';
+import '../../main.dart';
 import '../../models/personnel_info.dart';
+import '../../models/screen_policy.dart';
+import '../../services/api_errors.dart';
+import '../../utils/tr_text.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/device_reset.dart';
-import '../personel/attendance_report_screen.dart';
-import '../personel/leave_request_screen.dart';
-import '../personel/monthly_overtime_screen.dart';
+import 'screen_policy_screen.dart';
 
-/// Patron için tek personelin detay ekranı: bugünkü durum, raporlar ve
-/// cihaz kaydı sıfırlama.
+/// Patron için tek personelin ekranı: bugünkü durum, uygulamadaki ekran
+/// yetkileri ve cihaz kaydı sıfırlama.
 ///
-/// Raporlar personel uç noktalarını `personnel_id` ile çağırır. Sunucu patron
-/// token'ıyla başka bir personelin verisini vermezse ilgili ekranda hata
-/// mesajı ve "Tekrar dene" görünür.
-class PersonnelProfileScreen extends StatelessWidget {
+/// Sunucu personelin raporlarını (devam, fazla mesai, izin geçmişi) yalnız
+/// kişinin kendi oturumuna verir; bu yüzden burada gösterilmez.
+class PersonnelProfileScreen extends StatefulWidget {
   final PersonnelInfo person;
   const PersonnelProfileScreen({super.key, required this.person});
 
   @override
+  State<PersonnelProfileScreen> createState() => _PersonnelProfileScreenState();
+}
+
+class _PersonnelProfileScreenState extends State<PersonnelProfileScreen> {
+  EffectivePolicy? _policy;
+  bool _policyLoading = true;
+  bool _policyUnsupported = false;
+  String? _policyError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPolicy();
+  }
+
+  Future<void> _loadPolicy() async {
+    setState(() {
+      _policyLoading = true;
+      _policyError = null;
+    });
+    try {
+      _policy = await apiService.getEffectivePolicy(widget.person.id);
+    } catch (e) {
+      if (isFeatureMissing(e)) {
+        _policyUnsupported = true;
+      } else {
+        _policyError = apiErrorMessage(e);
+      }
+    }
+    if (mounted) setState(() => _policyLoading = false);
+  }
+
+  Future<void> _editPolicy() async {
+    await Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (_) => ScreenPolicyScreen(initialPerson: widget.person)));
+    if (mounted) _loadPolicy();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final p = person;
+    final p = widget.person;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: PdksToolbar(title: p.name, actions: [
@@ -89,51 +130,87 @@ class PersonnelProfileScreen extends StatelessWidget {
               StatusBadge(status: p.status),
             ]),
           ),
-          const SizedBox(height: AppDimens.spacingSm),
-          MenuCard(
-            accentColor: AppColors.statusInfo,
-            title: AppStrings.titleAttendanceReport,
-            subtitle: AppStrings.profileAttendanceSubtitle,
-            onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) => AttendanceReportScreen(
-                        personnelId: p.id, personName: p.name))),
-          ),
-          MenuCard(
-            accentColor: AppColors.statusWarning,
-            title: AppStrings.titleMonthlyOvertime,
-            subtitle: AppStrings.profileOvertimeSubtitle,
-            onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) => MonthlyOvertimeScreen(
-                        personnelId: p.id, personName: p.name))),
-          ),
-          MenuCard(
-            accentColor: AppColors.statusSuccess,
-            title: AppStrings.profileLeaveHistory,
-            subtitle: AppStrings.profileLeaveSubtitle,
-            onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) => Scaffold(
-                          backgroundColor: AppColors.background,
-                          appBar: PdksToolbar(
-                              title:
-                                  '${p.name} — ${AppStrings.profileLeaveHistory}'),
-                          body: LeaveHistoryList(personnelId: p.id),
-                        ))),
-          ),
-          Padding(
-            padding: EdgeInsets.all(AppDimens.spacingSm),
-            child: Text(AppStrings.profileAccessNote,
-                style: TextStyle(
-                    fontSize: AppDimens.textCaption,
-                    color: AppColors.textHint)),
-          ),
+          if (!_policyUnsupported) ...[
+            const SizedBox(height: AppDimens.spacingSm),
+            _permissionsCard(),
+          ],
         ],
       ),
+    );
+  }
+
+  Widget _permissionsCard() {
+    return PdksCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(AppStrings.profilePermissions,
+                  style: TextStyle(
+                      fontSize: AppDimens.textSubtitle,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary)),
+              Text(AppStrings.profilePermissionsSubtitle,
+                  style: TextStyle(
+                      fontSize: AppDimens.textCaption,
+                      color: AppColors.textSecondary)),
+            ]),
+          ),
+          TextButton.icon(
+            onPressed: _policyLoading ? null : _editPolicy,
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: Text(AppStrings.btnEdit),
+          ),
+        ]),
+        const SizedBox(height: AppDimens.spacingXs),
+        if (_policyLoading)
+          const Padding(
+            padding: EdgeInsets.all(AppDimens.spacingMd),
+            child: Center(
+                child: CircularProgressIndicator(color: AppColors.primary)),
+          )
+        else if (_policyError != null)
+          InlineError(message: _policyError!, onRetry: _loadPolicy)
+        else
+          for (final k in PolicyKeyInfo.all) _permissionRow(k),
+      ]),
+    );
+  }
+
+  Widget _permissionRow(PolicyKeyInfo k) {
+    final v = _policy!.of(k.key);
+    final color = v.allowed ? AppColors.statusSuccess : AppColors.statusDanger;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(children: [
+        Icon(k.icon, size: 20, color: AppColors.textSecondary),
+        const SizedBox(width: AppDimens.spacingSm),
+        Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(k.label(),
+                style: TextStyle(
+                    fontSize: AppDimens.textBody,
+                    color: AppColors.textPrimary)),
+            Text(policySourceLabel(v.source),
+                style: TextStyle(
+                    fontSize: AppDimens.textCaption,
+                    color: AppColors.textSecondary)),
+          ]),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          decoration: BoxDecoration(
+              color: AppColors.statusBg(color),
+              borderRadius: BorderRadius.circular(12)),
+          child: Text(v.allowed ? AppStrings.policyOn : AppStrings.policyOff,
+              style: TextStyle(
+                  fontSize: AppDimens.textCaption,
+                  fontWeight: FontWeight.w600,
+                  color: color)),
+        ),
+      ]),
     );
   }
 
