@@ -921,4 +921,6 @@ class AppStrings {
 
   static String get exportFailed =>
       _t('Dosya oluşturulamadı.', 'The file could not be created.');
+
+  static String get diagShare => _t('Destek için paylaş', 'Share for support');
 }

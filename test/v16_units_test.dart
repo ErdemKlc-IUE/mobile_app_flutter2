@@ -3,6 +3,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:online_pdks/constants/app_constants.dart';
 import 'package:online_pdks/constants/app_strings.dart';
 import 'package:online_pdks/models/app_config.dart';
+import 'package:online_pdks/screens/diagnostics_screen.dart';
 import 'package:online_pdks/services/device_capabilities.dart';
 import 'package:online_pdks/services/location_service.dart';
 import 'package:online_pdks/services/update_service.dart';
@@ -118,6 +119,13 @@ void main() {
           const DeviceCapabilities(installer: InstallSource.appGallery);
       expect(UpdateService.canUpdate(notice), isTrue);
     });
+  });
+
+  test('cihaz uyumluluğu paylaşım metni', () {
+    expect(
+        DiagnosticsScreen.report(
+            [('Google Play Hizmetleri', 'Yok'), ('Cihaz', 'HUAWEI ELS-NX9')]),
+        'OnlinePDKS\nGoogle Play Hizmetleri: Yok\nCihaz: HUAWEI ELS-NX9');
   });
 
   test('kurulum kaynağı', () {

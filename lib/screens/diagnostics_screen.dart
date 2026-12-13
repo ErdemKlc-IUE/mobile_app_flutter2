@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../constants/app_strings.dart';
 import '../constants/app_theme.dart';
@@ -14,6 +15,10 @@ class DiagnosticsScreen extends StatefulWidget {
   /// Test için sabit cihaz bilgisi
   final DeviceCapabilities? capabilities;
   const DiagnosticsScreen({super.key, this.capabilities});
+
+  /// Paylaşılacak düz metin: her satır "ad: değer"
+  static String report(List<(String, String)> rows) =>
+      ['OnlinePDKS', for (final r in rows) '${r.$1}: ${r.$2}'].join('\n');
 
   @override
   State<DiagnosticsScreen> createState() => _DiagnosticsScreenState();
@@ -78,7 +83,16 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
     ];
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: PdksToolbar(title: AppStrings.titleDiagnostics),
+      appBar: PdksToolbar(title: AppStrings.titleDiagnostics, actions: [
+        IconButton(
+          icon: const Icon(Icons.ios_share),
+          tooltip: AppStrings.diagShare,
+          // Yalnız ekrandaki satırlar paylaşılır; kişisel veri içermez
+          onPressed: () => SharePlus.instance.share(ShareParams(
+              text: DiagnosticsScreen.report(rows),
+              subject: AppStrings.titleDiagnostics)),
+        ),
+      ]),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppDimens.spacingMd),

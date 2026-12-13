@@ -26,7 +26,7 @@ Sunucudaki yeni mobil API'lerin (app-config, screen-policy, tekrar koruması) uy
    - Play dışından kurulan sürümde Play Core çağrılmaz (önceden "uygulamayı Play'den edinin" ekranı açılabiliyordu).
 7. Google Play Hizmetleri olmayan cihazlar
    - Konum: bu cihazlarda doğrudan cihazın konum yöneticisi kullanılır. Canlı konum 20 sn içinde gelmezse en fazla 2 dakikalık son bilinen konum kullanılır (sahte konum kabul edilmez); ekranda "Son bilinen konum kullanılıyor" yazar.
-   - Ayarlar > Cihaz > "Cihaz uyumluluğu": Google Play Hizmetleri, kurulum kaynağı, cihaz, işletim sistemi, sürüm, sunucu ayarları, son arka plan kontrolü.
+   - Ayarlar > Cihaz > "Cihaz uyumluluğu": Google Play Hizmetleri, kurulum kaynağı, cihaz, işletim sistemi, sürüm, sunucu ayarları, son arka plan kontrolü. Sağ üstteki düğme bu bilgileri metin olarak paylaşır (destek için).
    - Ayarlar > Cihaz > "Bildirimler gecikiyor mu?": pil optimizasyonu ve otomatik başlatma adımları, ilgili sistem ayarlarını açan düğmeler. Android'de arka plan kontrolü 24 saatten uzun süredir çalışmadıysa ana ekranda uyarı kartı çıkar.
 8. Devam durumu rozetleri
    - Sunucu `status` alanını veritabanındaki metinle gönderiyor ("OK", "Çıkış Eksik", "DEVAMSIZLIK", "HAFTA TATILI" ...). Bunlar artık tanınıp çevriliyor ve renkleniyor; tanınmayan metin gri rozetle olduğu gibi gösterilir. PDF/Excel çıktılarında da aynı adlar kullanılır.
