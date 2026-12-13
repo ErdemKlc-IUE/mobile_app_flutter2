@@ -171,26 +171,65 @@ bool get isTestServer => baseUrl != productionBaseUrl;
 /// kullandıysa 404 döner; sonuçlar uygulamayı gerçek API'ye uyarlamak için.
 Future<void> probeNewPersonelApis(String token, int pid) async {
   stdout.writeln('  Yeni uç noktalar (personel)…');
-  for (final e in {
-    'V2_personel_app_config': 'personel/app-config',
-    'V2_personel_mesajlar': 'personel/messages',
-    'V2_personel_anketler': 'personel/overtime-polls',
-  }.entries) {
-    await call(e.key, 'GET', e.value,
+  await call('V2_personel_app_config', 'GET', 'personel/app-config',
+      query: {'personnel_id': pid}, token: token);
+  final msgs = await call('V2_personel_mesajlar', 'GET', 'personel/messages',
+      query: {'personnel_id': pid}, token: token);
+  final polls = await call(
+      'V2_personel_anketler', 'GET', 'personel/overtime-polls',
+      query: {'personnel_id': pid, 'status': 'all'}, token: token);
+  await call('V2_personel_anketler_acik', 'GET', 'personel/overtime-polls',
+      query: {'personnel_id': pid, 'status': 'open'}, token: token);
+  final mid = firstId(msgs?.data);
+  if (mid != null) {
+    await call('V2_personel_mesaj_detay', 'GET', 'personel/messages/$mid',
+        query: {'personnel_id': pid}, token: token);
+  }
+  final poll = firstId(polls?.data);
+  if (poll != null) {
+    await call(
+        'V2_personel_anket_detay', 'GET', 'personel/overtime-polls/$poll',
         query: {'personnel_id': pid}, token: token);
   }
 }
 
-Future<void> probeNewPatronApis(String token) async {
+/// Liste yanıtındaki ilk kaydın id'si (liste doğrudan ya da data/items içinde).
+dynamic firstId(dynamic data) {
+  dynamic l = data;
+  if (l is Map) l = l['data'] ?? l['items'] ?? l['messages'] ?? l['polls'];
+  if (l is List && l.isNotEmpty && l.first is Map) return l.first['id'];
+  return null;
+}
+
+Future<void> probeNewPatronApis(String token, int? personelId) async {
   stdout.writeln('  Yeni uç noktalar (patron)…');
-  for (final e in {
-    'V2_patron_app_config': 'patron/app-config',
-    'V2_patron_ekran_yetkileri': 'patron/screen-policy',
-    'V2_patron_mesaj_sablonlari': 'patron/message-templates',
-    'V2_patron_mesajlar': 'patron/messages',
-    'V2_patron_anketler': 'patron/overtime-polls',
-  }.entries) {
-    await call(e.key, 'GET', e.value, token: token);
+  await call('V2_patron_app_config', 'GET', 'patron/app-config', token: token);
+  await call('V2_patron_ekran_yetkileri', 'GET', 'patron/screen-policy',
+      token: token);
+  if (personelId != null) {
+    await call(
+        'V2_patron_etkin_yetkiler', 'GET', 'patron/screen-policy/effective',
+        query: {'personnel_id': personelId}, token: token);
+  }
+  await call('V2_patron_mesaj_sablonlari', 'GET', 'patron/message-templates',
+      token: token);
+  final msgs =
+      await call('V2_patron_mesajlar', 'GET', 'patron/messages', token: token);
+  final mid = firstId(msgs?.data);
+  if (mid != null) {
+    await call('V2_patron_mesaj_detay', 'GET', 'patron/messages/$mid',
+        token: token);
+  }
+  for (final st in ['open', 'closed']) {
+    final polls = await call(
+        'V2_patron_anketler_$st', 'GET', 'patron/overtime-polls',
+        query: {'status': st}, token: token);
+    final id = firstId(polls?.data);
+    if (id != null) {
+      await call(
+          'V2_patron_anket_detay_$st', 'GET', 'patron/overtime-polls/$id',
+          token: token);
+    }
   }
 }
 
@@ -230,7 +269,7 @@ Future<void> main(List<String> args) async {
   if (bToken != null) {
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
     await call('patron_ozet', 'GET', 'patron/dashboard-summary', token: bToken);
-    if (isTestServer) await probeNewPatronApis(bToken);
+    if (isTestServer) await probeNewPatronApis(bToken, pId);
     final list = await call(
         'patron_personel_listesi', 'GET', 'patron/personnel-list',
         token: bToken);
